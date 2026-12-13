@@ -274,7 +274,7 @@ function ActivityRow({ row, index, me }: { row: Row; index: number; me: string |
         </span>
       ) : (
         row.mediaURL && (
-          <span className="act-thumb">
+          <span className="act-thumb" data-media-id={row.mediaId}>
             <Thumb src={row.mediaURL} />
           </span>
         )

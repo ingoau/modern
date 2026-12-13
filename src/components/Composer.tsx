@@ -6,6 +6,7 @@ import type { MediaDoc } from '../data/types'
 import { errorMessage } from '../lib/errors'
 import { placeName } from '../lib/geocode'
 import { useUI, toast } from '../lib/ui'
+import { loadPosterFrame } from '../lib/video'
 import { currentWeekId, weekIdOf, weekStart } from '../lib/weeks'
 import { DraftViewer, type DraftPatch } from './DraftViewer'
 import { Icon } from './Icon'
@@ -88,29 +89,19 @@ async function encode(file: File) {
 }
 
 /** Reads a video's duration and encodes a frame a little way in as its poster image. */
-async function videoPoster(file: File): Promise<{ durationSeconds: number; poster: Encoded }> {
+async function videoPoster(file: File, signal: AbortSignal) {
+  const video = document.createElement('video')
   const url = URL.createObjectURL(file)
   try {
-    const video = document.createElement('video')
     video.muted = true
     video.playsInline = true
     video.preload = 'auto'
     video.src = url
-    await new Promise<void>((ok, fail) => {
-      video.addEventListener('loadeddata', () => ok(), { once: true })
-      video.addEventListener('error', () => fail(new Error("Couldn't read that video.")), { once: true })
-    })
-    if (!video.videoWidth || !video.videoHeight) throw new Error("Couldn't read that video.")
-    const durationSeconds = Number.isFinite(video.duration) ? video.duration : 0
-    // The first frame is often black, so use one a moment in when the video is long enough.
-    if (durationSeconds > 1) {
-      await new Promise<void>((ok) => {
-        video.addEventListener('seeked', () => ok(), { once: true })
-        video.currentTime = Math.min(1, durationSeconds / 2)
-      })
-    }
+    const durationSeconds = await loadPosterFrame(video, signal)
     return { durationSeconds, poster: await encodeDrawable(video, video.videoWidth, video.videoHeight) }
   } finally {
+    video.removeAttribute('src')
+    video.load()
     URL.revokeObjectURL(url)
   }
 }
@@ -130,6 +121,8 @@ export function Composer() {
   const [busy, setBusy] = useState(false)
   const [over, setOver] = useState(false)
   const input = useRef<HTMLInputElement>(null)
+  const reads = useRef<AbortController | null>(null)
+  useEffect(() => () => reads.current?.abort(), [])
   // Read by the paste and drop handlers, which outlive a render.
   const busyRef = useRef(false)
   useEffect(() => {
@@ -140,6 +133,7 @@ export function Composer() {
   const { data: posted } = useWeekMedia(open && !albumId ? uid : null, week)
 
   const add = useCallback(async (files: Iterable<File>) => {
+    if (!useUI.getState().composer) return
     // Photos added mid-upload would be dropped when the composer closes.
     if (busyRef.current) {
       toast('Wait for these photos to finish posting.')
@@ -147,13 +141,16 @@ export function Composer() {
     }
     const list = [...files].filter((f) => f.type.startsWith('image/') || f.type.startsWith('video/'))
     if (!list.length) return
+    const { signal } = (reads.current ??= new AbortController())
     const next: Draft[] = []
     for (const file of list) {
+      if (signal.aborted) break
       if (file.type.startsWith('video/')) {
         let video: Awaited<ReturnType<typeof videoPoster>>
         try {
-          video = await videoPoster(file)
+          video = await videoPoster(file, signal)
         } catch (err) {
+          if (signal.aborted) break
           toast(errorMessage(err, "Couldn't read that video."), 'error')
           continue
         }
@@ -184,10 +181,10 @@ export function Composer() {
         ...exif,
       })
     }
-    // Posting may have started while the photos were being read.
-    if (busyRef.current) {
+    // EXIF reads and canvas encoding can finish after dismissal, even after a new composer opens.
+    if (signal.aborted || busyRef.current) {
       next.forEach((x) => URL.revokeObjectURL(x.preview))
-      toast('Wait for these photos to finish posting.')
+      if (!signal.aborted) toast('Wait for these photos to finish posting.')
       return
     }
     setDrafts((d) => {
@@ -243,6 +240,8 @@ export function Composer() {
   const [viewing, setViewing] = useState<string | null>(null)
 
   function reset() {
+    reads.current?.abort()
+    reads.current = null
     drafts.forEach((d) => URL.revokeObjectURL(d.preview))
     setDrafts([])
     setViewing(null)

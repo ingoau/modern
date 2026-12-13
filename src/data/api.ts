@@ -16,11 +16,12 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore'
-import { getDownloadURL, ref, uploadBytes } from 'firebase/storage'
+import { deleteObject, getDownloadURL, ref, uploadBytes } from 'firebase/storage'
 import { auth, call, db, storage } from '../lib/firebase'
 import { currentWeekId, weekIdOf } from '../lib/weeks'
 import { invalidateWeek } from './client'
 import { retryFailed } from './live'
+import { publishMedia, type MediaFiles } from './mediaUpload'
 import { nextSeenPoint, seenTime } from './seen'
 import type { CommentDoc, CoverFont, JournalDoc, MediaDoc, MessageDoc, Permission, PrivateSettings, UserDoc } from './types'
 
@@ -183,30 +184,19 @@ export const markJournalSeen = (journalId: string) =>
 
 // ───────────────────────── Media ─────────────────────────
 
-export type UploadInput = {
-  /** The photo itself, or for a video its poster frame. */
-  blob: Blob
+export type UploadInput = MediaFiles & {
   width: number
   height: number
   capturedAt: Date
   locationName?: string
   latitude?: number
   longitude?: number
-  /** A video, uploaded as-is next to its poster frame. */
-  video?: { file: File; durationSeconds: number }
 }
 
-/** Stores the poster image at `path`.webp and, for a video, the video file beside it. */
-async function storeMedia(path: string, input: UploadInput) {
-  const poster = ref(storage, `${path}.webp`)
-  await uploadBytes(poster, input.blob, { contentType: input.blob.type || 'image/webp' })
-  const fullSizeURL = await getDownloadURL(poster)
-  if (!input.video) return { fullSizeURL }
-  const { file, durationSeconds } = input.video
-  const ext = file.type === 'video/webm' ? 'webm' : file.type === 'video/quicktime' ? 'mov' : 'mp4'
-  const video = ref(storage, `${path}.${ext}`)
-  await uploadBytes(video, file, { contentType: file.type || 'video/mp4' })
-  return { fullSizeURL, videoURL: await getDownloadURL(video), videoDurationSeconds: durationSeconds }
+const mediaStorage = {
+  upload: (path: string, blob: Blob, contentType: string) => uploadBytes(ref(storage, path), blob, { contentType }),
+  url: (path: string) => getDownloadURL(ref(storage, path)),
+  remove: (path: string) => deleteObject(ref(storage, path)),
 }
 
 /**
@@ -218,24 +208,26 @@ export async function uploadToWeek(input: UploadInput): Promise<MediaDoc> {
   const uid = myUid()
   const weekId = currentWeekId()
   const mediaId = uuid()
-  const stored = await storeMedia(`media/${uid}/${weekId}/${mediaId}`, input)
-  const now = nowSec()
-  const captured = input.capturedAt.getTime() / 1000
-  const isMemory = weekIdOf(input.capturedAt) !== weekId
-  const data: Omit<MediaDoc, 'id'> = {
-    creatorId: uid,
-    createdAt: isMemory ? now : captured,
-    uploadedAt: now,
-    uploadedInCurrentWeek: true,
-    timeZoneOffset: -new Date().getTimezoneOffset() * 60,
-    ...stored,
-    imageWidth: input.width,
-    imageHeight: input.height,
-    ...(isMemory ? { memoryType: 'memory' as const, memoryCreatedAt: captured } : {}),
-    ...(input.locationName ? { locationName: input.locationName } : {}),
-    ...(input.latitude != null ? { latitude: input.latitude, longitude: input.longitude } : {}),
-  }
-  await setDoc(doc(db, `users/${uid}/media/${weekId}/items/${mediaId}`), data)
+  const data = await publishMedia(mediaStorage, `media/${uid}/${weekId}/${mediaId}`, input, async (stored) => {
+    const now = nowSec()
+    const captured = input.capturedAt.getTime() / 1000
+    const isMemory = weekIdOf(input.capturedAt) !== weekId
+    const data: Omit<MediaDoc, 'id'> = {
+      creatorId: uid,
+      createdAt: isMemory ? now : captured,
+      uploadedAt: now,
+      uploadedInCurrentWeek: true,
+      timeZoneOffset: -new Date().getTimezoneOffset() * 60,
+      ...stored,
+      imageWidth: input.width,
+      imageHeight: input.height,
+      ...(isMemory ? { memoryType: 'memory' as const, memoryCreatedAt: captured } : {}),
+      ...(input.locationName ? { locationName: input.locationName } : {}),
+      ...(input.latitude != null ? { latitude: input.latitude, longitude: input.longitude } : {}),
+    }
+    await setDoc(doc(db, `users/${uid}/media/${weekId}/items/${mediaId}`), data)
+    return data
+  })
   invalidateWeek(uid, weekId)
   // Posting unlocks friends' weeks ("post to see"); re-open rejected listeners.
   setTimeout(retryFailed, 1500)
@@ -245,21 +237,23 @@ export async function uploadToWeek(input: UploadInput): Promise<MediaDoc> {
 export async function uploadToJournal(journalId: string, input: UploadInput): Promise<MediaDoc> {
   const uid = myUid()
   const mediaId = uuid()
-  const stored = await storeMedia(`journals/media/${journalId}/${mediaId}`, input)
-  const now = nowSec()
-  const data: Omit<MediaDoc, 'id'> = {
-    creatorId: uid,
-    createdAt: input.capturedAt.getTime() / 1000,
-    uploadedAt: now,
-    uploadedInCurrentWeek: weekIdOf(input.capturedAt) === currentWeekId(),
-    timeZoneOffset: -new Date().getTimezoneOffset() * 60,
-    ...stored,
-    imageWidth: input.width,
-    imageHeight: input.height,
-    ...(input.locationName ? { locationName: input.locationName } : {}),
-    ...(input.latitude != null ? { latitude: input.latitude, longitude: input.longitude } : {}),
-  }
-  await setDoc(doc(db, `journals/${journalId}/media/${mediaId}`), data)
+  const data = await publishMedia(mediaStorage, `journals/media/${journalId}/${mediaId}`, input, async (stored) => {
+    const now = nowSec()
+    const data: Omit<MediaDoc, 'id'> = {
+      creatorId: uid,
+      createdAt: input.capturedAt.getTime() / 1000,
+      uploadedAt: now,
+      uploadedInCurrentWeek: weekIdOf(input.capturedAt) === currentWeekId(),
+      timeZoneOffset: -new Date().getTimezoneOffset() * 60,
+      ...stored,
+      imageWidth: input.width,
+      imageHeight: input.height,
+      ...(input.locationName ? { locationName: input.locationName } : {}),
+      ...(input.latitude != null ? { latitude: input.latitude, longitude: input.longitude } : {}),
+    }
+    await setDoc(doc(db, `journals/${journalId}/media/${mediaId}`), data)
+    return data
+  })
   return { id: mediaId, journalId, ...data }
 }
 

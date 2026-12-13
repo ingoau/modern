@@ -10,12 +10,17 @@ const onScreen = (el: Element) => {
 }
 
 /**
- * The visible thumbnail for `mediaId` (preferring one inside `fallback`, the control that
- * opened the viewer, when several show the same photo), else `fallback` if it shows a photo.
+ * The visible thumbnail for `mediaId` (preferring `fallback`, the control that opened the
+ * viewer, or one inside it, when several show the same photo), else `fallback` if it shows a photo.
  */
 export function findOrigin(mediaId: string, fallback?: Element | null): HTMLElement | null {
   const sel = `[data-media-id="${CSS.escape(mediaId)}"]`
-  const own = fallback instanceof HTMLElement && fallback.isConnected ? fallback.querySelector<HTMLElement>(sel) : null
+  const own =
+    fallback instanceof HTMLElement && fallback.isConnected
+      ? fallback.matches(sel)
+        ? fallback
+        : fallback.querySelector<HTMLElement>(sel)
+      : null
   if (own && !own.closest('.viewer') && onScreen(own)) return own
   for (const el of document.querySelectorAll<HTMLElement>(sel)) {
     if (!el.closest('.viewer') && onScreen(el)) return el

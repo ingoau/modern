@@ -58,6 +58,10 @@ function ViewerInner({ viewer }: { viewer: ViewerState }) {
   const [burst, setBurst] = useState(0)
   const { data: owner } = useUser(item?.creatorId)
   const like = useLikeToggle(item)
+  const openMenu = useCallback(() => {
+    setMenuItem(item)
+    setMenu(true)
+  }, [item])
 
   // Move focus into the dialog and give it back to whatever opened it.
   const root = useRef<HTMLDivElement>(null)
@@ -166,18 +170,21 @@ function ViewerInner({ viewer }: { viewer: ViewerState }) {
     if (!present) return
     const onKey = (e: KeyboardEvent) => {
       // The ⋯ menu (or any sheet) owns the keyboard while it's open.
-      if (e.defaultPrevented || isTyping(e) || hasModifier(e) || overlayOpen()) return
+      if (e.defaultPrevented || e.isComposing || isTyping(e) || hasModifier(e) || overlayOpen()) return
       if (e.key === ' ' && onButton(e)) return
       if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'l') go(1)
       else if (e.key === 'ArrowLeft' || e.key === 'h') go(-1)
+      else if (e.repeat) return
       else if (e.key === 'Escape') close()
       else if (e.key === 'c') setShowComments((v) => !v)
+      else if (e.key === 'f') void like.toggle()
+      else if (e.key === '.') openMenu()
       else return
       e.preventDefault()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [go, close, present])
+  }, [go, close, present, like, openMenu])
 
   // preload neighbours
   useEffect(() => {
@@ -317,14 +324,10 @@ function ViewerInner({ viewer }: { viewer: ViewerState }) {
             <span className="viewer-count">
               {index + 1} of {items.length}
             </span>
-            <button className="icon-btn glass" onClick={() => {
-                setMenuItem(item)
-                setMenu(true)
-              }}
-              aria-label="More">
+            <button className="icon-btn glass" onClick={openMenu} aria-label="More" data-shortcut=".">
               <Icon name="more" size={22} />
             </button>
-            <button className="icon-btn glass" onClick={close} aria-label="Close">
+            <button className="icon-btn glass" onClick={close} aria-label="Close" data-shortcut="Esc">
               <Icon name="close" size={20} stroke={2} />
             </button>
           </div>
@@ -398,6 +401,7 @@ function ViewerInner({ viewer }: { viewer: ViewerState }) {
                 go(-1)
               }}
               aria-label="Previous"
+              data-shortcut="←"
             >
               <Icon name="chevron-left" size={26} stroke={2} />
             </button>
@@ -409,6 +413,7 @@ function ViewerInner({ viewer }: { viewer: ViewerState }) {
               go(1)
             }}
             aria-label="Next"
+            data-shortcut="→"
           >
             <Icon name="chevron-right" size={26} stroke={2} />
           </button>
@@ -435,6 +440,7 @@ function ViewerInner({ viewer }: { viewer: ViewerState }) {
               className={`icon-btn glass ${showComments ? 'on' : ''}`}
               onClick={() => setShowComments((v) => !v)}
               aria-label="Comments"
+              data-shortcut="C"
             >
               <Icon name="comment" size={23} />
             </button>
@@ -454,7 +460,7 @@ function ViewerInner({ viewer }: { viewer: ViewerState }) {
           >
             <div className="viewer-panel-head">
               <b>Comments</b>
-              <button className="icon-btn sm" onClick={() => setShowComments(false)} aria-label="Hide comments">
+              <button className="icon-btn sm" onClick={() => setShowComments(false)} aria-label="Hide comments" data-shortcut="C">
                 <Icon name="close" size={18} stroke={2} />
               </button>
             </div>

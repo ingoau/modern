@@ -67,7 +67,7 @@ export function Friends() {
         title="Friends"
         subtitle={`${groups.accepted.length} of ${limit} friends`}
         actions={
-          <button className="pill" onClick={() => setInvite(true)}>
+          <button className="pill" onClick={() => setInvite(true)} data-shortcut="I">
             <Icon name="user-plus" size={18} /> Invite
           </button>
         }

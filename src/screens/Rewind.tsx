@@ -51,6 +51,11 @@ export function Rewind() {
   const progress = useMotionValue(0)
   const [label, setLabel] = useState('On this week')
   const dateInput = useRef<HTMLInputElement>(null)
+  const pickDate = useCallback(() => {
+    const input = dateInput.current
+    if (input?.showPicker) input.showPicker()
+    else input?.click()
+  }, [])
   const openViewer = useUI((s) => s.openViewer)
   const viewerOpen = useUI((s) => s.viewer != null)
 
@@ -127,20 +132,22 @@ export function Rewind() {
   // Keys.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || viewerOpen || isTyping(e) || hasModifier(e) || overlayOpen()) return
+      if (e.defaultPrevented || e.isComposing || viewerOpen || isTyping(e) || hasModifier(e) || overlayOpen()) return
       if (e.key === ' ' && onButton(e)) return
       if (e.key === 'ArrowRight' || e.key === 'l') go(1)
       else if (e.key === 'ArrowLeft' || e.key === 'h') go(-1)
+      else if (e.repeat) return
       else if (e.key === ' ') {
         e.preventDefault()
         setPlaying((p) => !p)
       } else if (e.key === 's') load('shuffle')
+      else if (e.key === 'd') pickDate()
       else if (e.key === 'Escape') navigate('/')
       else return
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [go, load, navigate, viewerOpen])
+  }, [go, load, navigate, viewerOpen, pickDate])
 
   const cur = items?.[index]
   const when = cur ? toDate(cur.memoryCreatedAt ?? cur.createdAt) : null
@@ -165,7 +172,7 @@ export function Rewind() {
       )}
 
       <header className="rw-head">
-        <button className="icon-btn glass" onClick={() => navigate('/')} aria-label="Close rewind">
+        <button className="icon-btn glass" onClick={() => navigate('/')} aria-label="Close rewind" data-shortcut="Esc">
           <Icon name="close" size={20} stroke={2} />
         </button>
         <AnimatePresence mode="wait">
@@ -189,7 +196,7 @@ export function Rewind() {
             <Icon name="rewind" size={44} stroke={1.2} />
             <h2 className="display">Nothing to rewind yet</h2>
             <p>Once you've posted for a few weeks, your past photos will play here.</p>
-            <button className="pill solid" onClick={() => useUI.getState().openComposer()}>
+            <button className="pill solid" onClick={() => useUI.getState().openComposer()} data-shortcut="N">
               Add photos
             </button>
           </div>
@@ -221,10 +228,10 @@ export function Rewind() {
         )}
         {!!count && (
           <>
-            <button className="rw-nav prev" onClick={() => go(-1)} aria-label="Previous">
+            <button className="rw-nav prev" onClick={() => go(-1)} aria-label="Previous" data-shortcut="←">
               <Icon name="chevron-left" size={26} />
             </button>
-            <button className="rw-nav next" onClick={() => go(1)} aria-label="Next">
+            <button className="rw-nav next" onClick={() => go(1)} aria-label="Next" data-shortcut="→">
               <Icon name="chevron-right" size={26} />
             </button>
           </>
@@ -232,11 +239,11 @@ export function Rewind() {
       </div>
 
       <footer className="rw-foot">
-        <button className="icon-btn glass" onClick={() => load('shuffle')} aria-label="Shuffle (S)" title="Shuffle (S)">
+        <button className="icon-btn glass" onClick={() => load('shuffle')} aria-label="Shuffle (S)" data-shortcut="S" title="Shuffle (S)">
           <Icon name="dice" size={20} />
         </button>
         <Dial count={count} index={index} progress={progress} playing={playing} onToggle={() => setPlaying((p) => !p)} onPick={(i) => { setDir(i > index ? 1 : -1); setIndex(i); progress.set(0) }} />
-        <button className="icon-btn glass" onClick={() => dateInput.current?.showPicker?.() ?? dateInput.current?.click()} aria-label="Pick a date" title="Pick a date">
+        <button className="icon-btn glass" onClick={pickDate} data-shortcut="D" aria-label="Pick a date" title="Pick a date">
           <Icon name="calendar" size={20} />
         </button>
         <input
@@ -287,7 +294,7 @@ function Dial({ count, index, progress, playing, onToggle, onPick }: { count: nu
         <circle cx="60" cy="60" r="38" className="rw-ring" />
         <motion.circle cx="60" cy="60" r="38" className="rw-ring-prog" strokeDasharray={dash} transform="rotate(-90 60 60)" />
       </svg>
-      <button className="rw-play" onClick={onToggle} aria-label={playing ? 'Pause' : 'Play'}>
+      <button className="rw-play" data-shortcut="Space" onClick={onToggle} aria-label={playing ? 'Pause' : 'Play'}>
         <Icon name={playing ? 'pause' : 'play'} size={24} />
       </button>
       {count > 0 && (

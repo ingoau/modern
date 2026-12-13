@@ -38,7 +38,7 @@ export function MessagesScreen() {
             </span>
             <h3>Your messages</h3>
             <p>Pick a conversation, or start a new one with friends.</p>
-            <button className="pill solid" onClick={() => setCompose(true)}>
+            <button className="pill solid" onClick={() => setCompose(true)} data-shortcut="M">
               New message
             </button>
           </div>

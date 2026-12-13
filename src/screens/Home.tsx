@@ -7,7 +7,7 @@ import { Thumb } from '../components/Thumb'
 import { WeekStrip, type StripItem } from '../components/WeekStrip'
 import { markWeekSeen } from '../data/api'
 import type { FeedEntry } from '../data/feed'
-import { firstUnseenIndex, isUnseen, nextSeenPoint, seenTime } from '../data/seen'
+import { firstUnseenIndex, isUnseen, nextInWeek, nextSeenPoint, seenTime } from '../data/seen'
 import {
   seenKey,
   useFeed,
@@ -19,6 +19,7 @@ import {
   useWeekMedia,
 } from '../data/hooks'
 import type { MediaDoc } from '../data/types'
+import { navHints } from '../lib/keys'
 import { toast, useUI } from '../lib/ui'
 import { useDragScroll } from '../lib/useDragScroll'
 import { DAY_SHORT, currentWeekId, dayIndex, parseWeekId, shiftWeek, toDate, weekNumber, weekRangeLabel } from '../lib/weeks'
@@ -180,6 +181,7 @@ export function Home() {
           key={w}
           weekId={w}
           index={i}
+          active={i === active}
           live={mounted.has(i)}
           isLast={i === weeks.length - 1}
           onStep={(delta) => step.current(delta, i)}
@@ -193,6 +195,7 @@ export function Home() {
 function WeekPage({
   weekId,
   index,
+  active,
   live,
   isLast,
   onStep,
@@ -200,6 +203,7 @@ function WeekPage({
 }: {
   weekId: string
   index: number
+  active: boolean
   live: boolean
   isLast: boolean
   onStep: (delta: number) => void
@@ -255,22 +259,23 @@ function WeekPage({
   // Seen points written this session, which the live seen doc may not reflect yet.
   const markedRef = useRef(new Map<string, number>())
 
-  /** View `queue[start]`'s week, then run on through the rest of the queue in order. */
+  // Starting on a seen card is a deliberate replay. Starting on an unseen
+  // card should never run into replays as the live row reorders itself.
   const openPeople = useCallback(
-    (queue: string[], start: number) => {
+    (start: number, unseenOnly: boolean) => {
       const open = (from: number) => {
         const { entries, seen } = latestRef.current
-        const viewable = (u: string) => entries.find((e) => e.uid === u && !e.locked && e.items.length)
-        let pos = from
-        while (pos < queue.length && !viewable(queue[pos])) pos++
-        const entry = pos < queue.length ? viewable(queue[pos]) : undefined
-        if (!entry) return
+        const next = nextInWeek(queue, from, entries, unseenOnly, (friend) => {
+          if (!uid || friend === uid) return Infinity
+          const k = seenKey(weekId, uid, friend)
+          return Math.max(seenTime(seen?.[k]), markedRef.current.get(k) ?? 0)
+        })
+        if (!next) return useUI.getState().closeViewer()
+        const { entry, index, pos } = next
         const own = entry.uid === uid
-        const t = uid && !own ? seenTime(seen?.[seenKey(weekId, uid, entry.uid)]) : Infinity
-        const firstUnseen = firstUnseenIndex(entry.items, t)
         openViewer({
           items: entry.items,
-          index: firstUnseen > 0 ? firstUnseen : 0,
+          index,
           context: `Week ${weekNumber(weekId)}`,
           // Like Android, advance the seen point photo by photo and never move it back.
           onShow: (item) => {
@@ -283,13 +288,24 @@ function WeekPage({
               if (markedRef.current.get(k) === at) markedRef.current.delete(k)
             })
           },
-          onEnd: queue.slice(pos + 1).some(viewable) ? () => open(pos + 1) : undefined,
+          onEnd: () => open(pos + 1),
         })
       }
       open(start)
     },
-    [openViewer, uid, weekId],
+    [openViewer, queue, uid, weekId],
   )
+
+  const firstNew = entries.find((e) => !e.locked && e.unseen > 0)
+  useEffect(() => {
+    if (!active) return
+    const play = () => {
+      if (firstNew) openPeople(0, true)
+      else toast(feedLoading ? 'Photos are still loading' : 'No unseen photos this week')
+    }
+    window.addEventListener('modern:unseen', play)
+    return () => window.removeEventListener('modern:unseen', play)
+  }, [active, firstNew, feedLoading, openPeople])
 
   const { ref: rowRef, edges, scrollBy, update } = useDragScroll<HTMLDivElement>()
   // Cards arrive and re-sort as friends' weeks load, and scroll snapping keeps whichever card
@@ -325,6 +341,7 @@ function WeekPage({
               onClick={() => onStep(-1)}
               disabled={isLast}
               aria-label="Previous week"
+              data-shortcut="["
               title="Previous week ([)"
               style={{ opacity: isLast ? 0.25 : 1 }}
             >
@@ -335,6 +352,7 @@ function WeekPage({
               onClick={() => onStep(1)}
               disabled={isCurrent}
               aria-label="Next week"
+              data-shortcut="]"
               title="Next week (])"
               style={{ opacity: isCurrent ? 0.25 : 1 }}
             >
@@ -344,10 +362,10 @@ function WeekPage({
           {AGO[index] && <span className="home-ago">{AGO[index]}</span>}
           {isCurrent && (
             <div className="home-head-actions">
-              <Link to="/albums" className="icon-btn home-mobile-only" aria-label="Albums">
+              <Link to="/albums" className="icon-btn home-mobile-only" aria-label="Albums" data-shortcut={navHints['/albums']}>
                 <Icon name="book" size={26} />
               </Link>
-              <Link to="/messages" className="icon-btn home-mobile-only" aria-label="Messages">
+              <Link to="/messages" className="icon-btn home-mobile-only" aria-label="Messages" data-shortcut={navHints['/messages']}>
                 <Icon name="chat" size={26} />
               </Link>
             </div>
@@ -356,7 +374,7 @@ function WeekPage({
         <p className="home-range">
           {weekRangeLabel(weekId)}
           {!isCurrent && (
-            <button className="home-today" onClick={onToday}>
+            <button className="home-today" onClick={onToday} data-shortcut="0">
               Back to this week
             </button>
           )}
@@ -385,6 +403,7 @@ function WeekPage({
       {lockedAny && isCurrent && !(mine?.length ?? 0) && (
         <motion.button
           className="home-lockbar"
+          data-shortcut="N"
           onClick={() => openComposer()}
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -434,7 +453,8 @@ function WeekPage({
                 entry={e}
                 unseen={e.unseen}
                 firstUnseen={e.firstUnseen}
-                onOpen={() => openPeople(queue, queue.indexOf(e.uid))}
+                shortcut={active && e === firstNew ? 'U' : undefined}
+                onOpen={() => openPeople(queue.indexOf(e.uid), e.unseen > 0)}
                 needsKey={!isCurrent}
                 onLocked={() => (isCurrent ? openComposer() : toast('Older weeks need a key from this friend.'))}
               />
@@ -477,6 +497,7 @@ function WeekPage({
 
 function FriendCard({
   entry,
+  shortcut,
   unseen,
   firstUnseen,
   onOpen,
@@ -485,6 +506,7 @@ function FriendCard({
 }: {
   needsKey?: boolean
   entry: FeedEntry
+  shortcut?: string
   unseen: number
   /** Index of the first unseen photo, or -1 when all are seen. */
   firstUnseen: number
@@ -504,6 +526,7 @@ function FriendCard({
       </Link>
       <motion.button
         className={`fcard-card ${entry.locked ? 'locked' : ''}`}
+        data-shortcut={shortcut}
         data-media-id={entry.locked ? undefined : cover?.id}
         onClick={entry.locked ? onLocked : onOpen}
         whileHover={{ y: -4 }}

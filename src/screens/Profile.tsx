@@ -28,6 +28,7 @@ import {
 } from '../data/hooks'
 import type { FriendDoc, UserDoc } from '../data/types'
 import { errorMessage } from '../lib/errors'
+import { navHints } from '../lib/keys'
 import { toast, useUI } from '../lib/ui'
 import { currentWeekId, profileWeekIds, weekNumber, weekRangeLabel } from '../lib/weeks'
 import { toStrip } from './Home'
@@ -129,16 +130,16 @@ export function Profile() {
       <div className="prof-actions">
         {isMe ? (
           <>
-            <button className="pill" onClick={() => openRecap(thisWeek)}>
+            <button className="pill" onClick={() => openRecap(thisWeek)} data-shortcut="R">
               Recaps
             </button>
             <button className="pill" onClick={() => setShare(true)}>
               Share Profile
             </button>
-            <button className="pill" onClick={() => setKeys(true)} title="Manage keys">
+            <button className="pill" onClick={() => setKeys(true)} title="Manage keys" data-shortcut="K">
               <Icon name="key" size={18} /> Keys
             </button>
-            <Link className="pill prof-gear" to="/settings" aria-label="Settings">
+            <Link className="pill prof-gear" to="/settings" aria-label="Settings" data-shortcut={navHints['/settings']}>
               <Icon name="gear" size={20} />
             </Link>
           </>

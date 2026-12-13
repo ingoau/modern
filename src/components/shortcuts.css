@@ -1,3 +1,34 @@
+:where([data-key-hints] [data-shortcut]) {
+  position: relative;
+}
+[data-key-hints] [data-shortcut]:not(:disabled)::after {
+  content: attr(data-shortcut);
+  position: absolute;
+  z-index: 3;
+  top: -5px;
+  right: -3px;
+  min-width: 21px;
+  padding: 3px 5px;
+  text-align: center;
+  white-space: nowrap;
+  font: 650 12px/1.15 var(--font-ui);
+  letter-spacing: 0;
+  color: #171717;
+  background: #ffdf70;
+  border: 1px solid #31280d;
+  border-radius: 6px;
+  box-shadow: 0 2px 4px #0003;
+  pointer-events: none;
+}
+[data-key-hints] :is(.fcard-card, .strip-add)[data-shortcut]::after {
+  top: 12px;
+  left: 12px;
+  right: auto;
+}
+[data-key-hints] :is(.rw-nav, .viewer-nav) {
+  opacity: 1;
+}
+
 kbd {
   display: inline-grid;
   place-items: center;

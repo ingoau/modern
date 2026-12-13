@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from 'react-router'
 import { useFriendGroups } from '../data/hooks'
 import { useUsers } from '../screens/messages/data'
 import { logout } from '../lib/auth'
-import { hasModifier, isTyping } from '../lib/keys'
+import { doubleModifier, GOTO, hasModifier, isTyping, overlayOpen } from '../lib/keys'
 import { useTheme } from '../lib/theme'
 import { useUI } from '../lib/ui'
 import { Avatar } from './Avatar'
@@ -13,25 +13,23 @@ import { Sheet } from './Sheet'
 import './shortcuts.css'
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
-export const MOD = isMac ? '⌘' : 'Ctrl'
+const MOD = isMac ? '⌘' : 'Ctrl'
 
-const GOTO: Record<string, { to: string; label: string; icon: IconName }> = {
-  h: { to: '/', label: 'Home', icon: 'home' },
-  f: { to: '/friends', label: 'Friends', icon: 'friends' },
-  r: { to: '/rewind', label: 'Rewind', icon: 'rewind' },
-  a: { to: '/activity', label: 'Activity', icon: 'bell' },
-  p: { to: '/me', label: 'Profile', icon: 'profile' },
-  m: { to: '/messages', label: 'Messages', icon: 'chat' },
-  l: { to: '/albums', label: 'Albums', icon: 'book' },
-  s: { to: '/settings', label: 'Settings', icon: 'gear' },
+const ACTIONS: Record<string, { id: string; label: string; icon: IconName; to: string }> = {
+  m: { id: 'msg-new', label: 'New message', icon: 'send', to: '/messages?new=1' },
+  i: { id: 'invite', label: 'Invite friends', icon: 'user-plus', to: '/friends?invite=1' },
+  r: { id: 'recap', label: 'Make a recap', icon: 'sparkle', to: '/me?recap=1' },
+  k: { id: 'keys', label: 'Manage keys', icon: 'key', to: '/me?keys=1' },
 }
 
-export const SHORTCUT_GROUPS: { title: string; items: [keys: string[], label: string][] }[] = [
+const SHORTCUT_GROUPS: { title: string; items: [keys: string[], label: string][] }[] = [
   {
     title: 'Anywhere',
     items: [
+      [[MOD, MOD], 'Toggle button hints'],
       [[MOD, 'K'], 'Command palette'],
       [['N'], 'Add photos'],
+      ...Object.entries(ACTIONS).map(([k, v]): [string[], string] => [[k.toUpperCase()], v.label]),
       [['/'], 'Search people'],
       [['T'], 'Cycle light / dark / system'],
       [['?'], 'Show shortcuts'],
@@ -46,6 +44,8 @@ export const SHORTCUT_GROUPS: { title: string; items: [keys: string[], label: st
     items: [
       [['['], 'Previous week'],
       [[']'], 'Next week'],
+      [['0'], 'Back to this week'],
+      [['U'], 'View unseen photos'],
     ],
   },
   {
@@ -53,7 +53,9 @@ export const SHORTCUT_GROUPS: { title: string; items: [keys: string[], label: st
     items: [
       [['←', '→'], 'Previous / next photo'],
       [['Space'], 'Next photo'],
+      [['F'], 'Like / unlike'],
       [['C'], 'Toggle comments'],
+      [['.'], 'More actions'],
       [['Double-click'], 'Like'],
       [['Esc'], 'Close'],
     ],
@@ -63,6 +65,7 @@ export const SHORTCUT_GROUPS: { title: string; items: [keys: string[], label: st
     items: [
       [['Space'], 'Play / pause'],
       [['S'], 'Shuffle'],
+      [['D'], 'Pick a date'],
       [['←', '→'], 'Step through'],
     ],
   },
@@ -78,7 +81,37 @@ export function Shortcuts() {
   const chordTimer = useRef<number>(0)
 
   useEffect(() => {
+    const tappedTwice = doubleModifier()
+    let scope: HTMLElement | undefined
+    function clear() {
+      scope?.removeAttribute('data-key-hints')
+      scope = undefined
+      tappedTwice()
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== 'Control' && e.key !== 'Meta') return clear()
+      if (!tappedTwice(e)) return
+      if (scope) return clear()
+      // Sheets and viewers are portals. Only hint the layer owning the keyboard.
+      scope = Array.from(document.querySelectorAll<HTMLElement>('.shell, .viewer, .sheet-root, .pal-scrim')).at(-1)
+      scope?.setAttribute('data-key-hints', '')
+    }
+    window.addEventListener('keydown', onKey, true)
+    window.addEventListener('keyup', onKey, true)
+    window.addEventListener('pointerdown', clear, true)
+    window.addEventListener('blur', clear)
+    return () => {
+      clear()
+      window.removeEventListener('keydown', onKey, true)
+      window.removeEventListener('keyup', onKey, true)
+      window.removeEventListener('pointerdown', clear, true)
+      window.removeEventListener('blur', clear)
+    }
+  }, [])
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing || e.repeat) return
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
         setPalette((p) => !p)
@@ -87,13 +120,19 @@ export function Shortcuts() {
       if (hasModifier(e) || isTyping(e)) return
       const ui = useUI.getState()
       // The viewer and sheets own the keyboard while open.
-      if (ui.viewer || ui.composer || document.querySelector('.sheet-root')) return
+      if (ui.viewer || ui.composer || overlayOpen()) return
       if (chord) {
         window.clearTimeout(chordTimer.current)
         setChord(false)
         const g = GOTO[e.key.toLowerCase()]
         e.preventDefault()
         if (g) navigate(g.to)
+        return
+      }
+      const action = ACTIONS[e.key]
+      if (action) {
+        e.preventDefault()
+        navigate(action.to)
         return
       }
       switch (e.key) {
@@ -124,6 +163,12 @@ export function Shortcuts() {
         case '[':
         case ']':
           if (location.pathname === '/') window.dispatchEvent(new CustomEvent('modern:week', { detail: e.key === '[' ? -1 : 1 }))
+          break
+        case '0':
+          if (location.pathname === '/') navigate('/', { replace: true })
+          break
+        case 'u':
+          if (location.pathname === '/') window.dispatchEvent(new Event('modern:unseen'))
           break
       }
     }
@@ -192,10 +237,7 @@ function Palette({ onClose, onHelp }: { onClose: () => void; onHelp: () => void 
     const base: Cmd[] = [
       { id: 'post', label: 'Add photos', hint: 'N', icon: 'plus', run: () => useUI.getState().openComposer() },
       ...Object.entries(GOTO).map(([k, v]) => ({ id: `go-${k}`, label: `Go to ${v.label}`, hint: `G ${k.toUpperCase()}`, icon: v.icon, run: go(v.to) })),
-      { id: 'msg-new', label: 'New message', icon: 'send', run: go('/messages?new=1') },
-      { id: 'recap', label: 'Make a recap', icon: 'sparkle', run: go('/me?recap=1') },
-      { id: 'keys', label: 'Manage keys', icon: 'key', run: go('/me?keys=1') },
-      { id: 'invite', label: 'Invite friends', icon: 'user-plus', run: go('/friends?invite=1') },
+      ...Object.entries(ACTIONS).map(([k, v]) => ({ ...v, hint: k.toUpperCase(), run: go(v.to) })),
       { id: 'light', label: 'Light mode', icon: 'sparkle', run: () => setTheme('light') },
       { id: 'dark', label: 'Dark mode', icon: 'sparkle', run: () => setTheme('dark') },
       { id: 'system', label: 'Match system theme', icon: 'sparkle', run: () => setTheme('system') },

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { firstUnseenIndex, isUnseen, nextSeenPoint, photoTime, seenTime } from '../src/data/seen.ts'
+import { firstUnseenIndex, isUnseen, nextInWeek, nextSeenPoint, photoTime, seenTime } from '../src/data/seen.ts'
 
 test('weekly photos are compared by when they were taken, not uploaded', () => {
   const photo = { createdAt: 100, uploadedAt: 500 }
@@ -49,4 +49,30 @@ test('the first unseen photo is found after the seen point, or -1 when all are s
   assert.equal(firstUnseenIndex(items, 20), 2)
   assert.equal(firstUnseenIndex(items, 30), -1)
   assert.equal(firstUnseenIndex([], 0), -1)
+})
+
+const week = (uid) => ({ uid, items: [{ createdAt: 10 }, { createdAt: 20 }] })
+
+test('an unseen run follows the opening order, then stops before replays and my photos', () => {
+  const queue = ['a', 'b', 'seen', 'me']
+  const entries = ['b', 'a', 'me', 'seen'].map(week)
+  const seenAt = (uid) => ({ a: 0, b: 10, seen: 20, me: Infinity })[uid]
+  const first = nextInWeek(queue, 0, entries, true, seenAt)
+  assert.equal(first.entry.uid, 'a')
+  const second = nextInWeek(queue, first.pos + 1, entries, true, seenAt)
+  assert.equal(second.entry.uid, 'b')
+  assert.equal(second.index, 1)
+  assert.equal(nextInWeek(queue, second.pos + 1, entries, true, seenAt), null)
+})
+
+test('a handoff skips missing, locked, empty and newly seen weeks', () => {
+  const queue = ['a', 'gone', 'locked', 'empty', 'b']
+  const entries = [week('a'), { ...week('locked'), locked: true }, { uid: 'empty', items: [] }, week('b')]
+  assert.equal(nextInWeek(queue, 1, entries, true, () => 10).pos, 4)
+  assert.equal(nextInWeek(queue, 1, entries, true, (uid) => uid === 'b' ? 20 : 0), null)
+})
+
+test('explicitly opening a seen week still starts a replay at the first photo', () => {
+  const replay = nextInWeek(['seen'], 0, [week('seen')], false, () => 20)
+  assert.equal(replay.index, 0)
 })

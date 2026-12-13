@@ -2,6 +2,7 @@ import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router'
 import { useMe } from '../data/hooks'
+import { navHints } from '../lib/keys'
 import { useUI } from '../lib/ui'
 import { Avatar } from './Avatar'
 import { Icon, type IconName } from './Icon'
@@ -48,12 +49,12 @@ export function Shell({ children, badges }: { children: ReactNode; badges?: Part
             <SideLink key={item.to} item={item} />
           ))}
         </nav>
-        <button className="side-post" onClick={() => openComposer()}>
+        <button className="side-post" onClick={() => openComposer()} data-shortcut="N">
           <Icon name="plus" size={20} stroke={2} />
           <span>Add photos</span>
         </button>
         <div className="side-foot">
-          <NavLink to="/settings" className="side-me">
+          <NavLink to="/settings" className="side-me" data-shortcut={navHints['/settings']}>
             <Avatar user={me} size={34} />
             <span className="side-me-text">
               <b>{me?.username ?? '…'}</b>
@@ -80,7 +81,7 @@ export function Shell({ children, badges }: { children: ReactNode; badges?: Part
 
       <nav className="tabbar" aria-label="Tabs">
         {primary.map((item) => (
-          <NavLink key={item.to} to={item.to} end={item.end} className="tab" aria-label={item.label}>
+          <NavLink key={item.to} to={item.to} end={item.end} className="tab" aria-label={item.label} data-shortcut={navHints[item.to]}>
             {({ isActive }) => (
               <motion.span whileTap={{ scale: 0.85 }} className="tab-icon">
                 <Icon name={isActive ? (item.activeIcon ?? item.icon) : item.icon} size={27} stroke={isActive ? 2.1 : 1.7} />
@@ -96,7 +97,7 @@ export function Shell({ children, badges }: { children: ReactNode; badges?: Part
 
 function SideLink({ item }: { item: NavItem }) {
   return (
-    <NavLink to={item.to} end={item.end} className="side-link">
+    <NavLink to={item.to} end={item.end} className="side-link" data-shortcut={navHints[item.to]}>
       {({ isActive }) => (
         <>
           {isActive && (

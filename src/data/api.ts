@@ -184,6 +184,7 @@ export const markJournalSeen = (journalId: string) =>
 // ───────────────────────── Media ─────────────────────────
 
 export type UploadInput = {
+  /** The photo itself, or for a video its poster frame. */
   blob: Blob
   width: number
   height: number
@@ -191,6 +192,21 @@ export type UploadInput = {
   locationName?: string
   latitude?: number
   longitude?: number
+  /** A video, uploaded as-is next to its poster frame. */
+  video?: { file: File; durationSeconds: number }
+}
+
+/** Stores the poster image at `path`.webp and, for a video, the video file beside it. */
+async function storeMedia(path: string, input: UploadInput) {
+  const poster = ref(storage, `${path}.webp`)
+  await uploadBytes(poster, input.blob, { contentType: input.blob.type || 'image/webp' })
+  const fullSizeURL = await getDownloadURL(poster)
+  if (!input.video) return { fullSizeURL }
+  const { file, durationSeconds } = input.video
+  const ext = file.type === 'video/webm' ? 'webm' : file.type === 'video/quicktime' ? 'mov' : 'mp4'
+  const video = ref(storage, `${path}.${ext}`)
+  await uploadBytes(video, file, { contentType: file.type || 'video/mp4' })
+  return { fullSizeURL, videoURL: await getDownloadURL(video), videoDurationSeconds: durationSeconds }
 }
 
 /**
@@ -202,9 +218,7 @@ export async function uploadToWeek(input: UploadInput): Promise<MediaDoc> {
   const uid = myUid()
   const weekId = currentWeekId()
   const mediaId = uuid()
-  const r = ref(storage, `media/${uid}/${weekId}/${mediaId}.webp`)
-  await uploadBytes(r, input.blob, { contentType: input.blob.type || 'image/webp' })
-  const url = await getDownloadURL(r)
+  const stored = await storeMedia(`media/${uid}/${weekId}/${mediaId}`, input)
   const now = nowSec()
   const captured = input.capturedAt.getTime() / 1000
   const isMemory = weekIdOf(input.capturedAt) !== weekId
@@ -214,7 +228,7 @@ export async function uploadToWeek(input: UploadInput): Promise<MediaDoc> {
     uploadedAt: now,
     uploadedInCurrentWeek: true,
     timeZoneOffset: -new Date().getTimezoneOffset() * 60,
-    fullSizeURL: url,
+    ...stored,
     imageWidth: input.width,
     imageHeight: input.height,
     ...(isMemory ? { memoryType: 'memory' as const, memoryCreatedAt: captured } : {}),
@@ -231,9 +245,7 @@ export async function uploadToWeek(input: UploadInput): Promise<MediaDoc> {
 export async function uploadToJournal(journalId: string, input: UploadInput): Promise<MediaDoc> {
   const uid = myUid()
   const mediaId = uuid()
-  const r = ref(storage, `journals/media/${journalId}/${mediaId}.webp`)
-  await uploadBytes(r, input.blob, { contentType: input.blob.type || 'image/webp' })
-  const url = await getDownloadURL(r)
+  const stored = await storeMedia(`journals/media/${journalId}/${mediaId}`, input)
   const now = nowSec()
   const data: Omit<MediaDoc, 'id'> = {
     creatorId: uid,
@@ -241,7 +253,7 @@ export async function uploadToJournal(journalId: string, input: UploadInput): Pr
     uploadedAt: now,
     uploadedInCurrentWeek: weekIdOf(input.capturedAt) === currentWeekId(),
     timeZoneOffset: -new Date().getTimezoneOffset() * 60,
-    fullSizeURL: url,
+    ...stored,
     imageWidth: input.width,
     imageHeight: input.height,
     ...(input.locationName ? { locationName: input.locationName } : {}),

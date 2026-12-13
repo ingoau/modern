@@ -49,12 +49,12 @@ export function Shell({ children, badges }: { children: ReactNode; badges?: Part
             <SideLink key={item.to} item={item} />
           ))}
         </nav>
-        <button className="side-post" onClick={() => openComposer()} data-shortcut="N">
+        <button className="side-post" onClick={() => openComposer()} aria-label="Add photos" aria-keyshortcuts="N">
           <Icon name="plus" size={20} stroke={2} />
           <span>Add photos</span>
         </button>
         <div className="side-foot">
-          <NavLink to="/settings" className="side-me" data-shortcut={navHints['/settings']}>
+          <NavLink to="/settings" className="side-me" aria-label="Settings" data-shortcut={navHints['/settings']}>
             <Avatar user={me} size={34} />
             <span className="side-me-text">
               <b>{me?.username ?? '…'}</b>
@@ -97,7 +97,7 @@ export function Shell({ children, badges }: { children: ReactNode; badges?: Part
 
 function SideLink({ item }: { item: NavItem }) {
   return (
-    <NavLink to={item.to} end={item.end} className="side-link" data-shortcut={navHints[item.to]}>
+    <NavLink to={item.to} end={item.end} className="side-link" aria-label={item.label} data-shortcut={navHints[item.to]}>
       {({ isActive }) => (
         <>
           {isActive && (

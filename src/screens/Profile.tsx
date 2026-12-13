@@ -130,13 +130,13 @@ export function Profile() {
       <div className="prof-actions">
         {isMe ? (
           <>
-            <button className="pill" onClick={() => openRecap(thisWeek)} data-shortcut="R">
+            <button className="pill" onClick={() => openRecap(thisWeek)} aria-keyshortcuts="R">
               Recaps
             </button>
             <button className="pill" onClick={() => setShare(true)}>
               Share Profile
             </button>
-            <button className="pill" onClick={() => setKeys(true)} title="Manage keys" data-shortcut="K">
+            <button className="pill" onClick={() => setKeys(true)} title="Manage keys" aria-keyshortcuts="K">
               <Icon name="key" size={18} /> Keys
             </button>
             <Link className="pill prof-gear" to="/settings" aria-label="Settings" data-shortcut={navHints['/settings']}>

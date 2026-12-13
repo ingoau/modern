@@ -172,7 +172,7 @@ export function Rewind() {
       )}
 
       <header className="rw-head">
-        <button className="icon-btn glass" onClick={() => navigate('/')} aria-label="Close rewind" data-shortcut="Esc">
+        <button className="icon-btn glass" onClick={() => navigate('/')} aria-label="Close rewind" aria-keyshortcuts="Escape" data-shortcut="Esc">
           <Icon name="close" size={20} stroke={2} />
         </button>
         <AnimatePresence mode="wait">
@@ -196,7 +196,7 @@ export function Rewind() {
             <Icon name="rewind" size={44} stroke={1.2} />
             <h2 className="display">Nothing to rewind yet</h2>
             <p>Once you've posted for a few weeks, your past photos will play here.</p>
-            <button className="pill solid" onClick={() => useUI.getState().openComposer()} data-shortcut="N">
+            <button className="pill solid" onClick={() => useUI.getState().openComposer()} aria-keyshortcuts="N">
               Add photos
             </button>
           </div>
@@ -228,10 +228,10 @@ export function Rewind() {
         )}
         {!!count && (
           <>
-            <button className="rw-nav prev" onClick={() => go(-1)} aria-label="Previous" data-shortcut="←">
+            <button className="rw-nav prev" onClick={() => go(-1)} aria-label="Previous" aria-keyshortcuts="ArrowLeft" data-shortcut="←">
               <Icon name="chevron-left" size={26} />
             </button>
-            <button className="rw-nav next" onClick={() => go(1)} aria-label="Next" data-shortcut="→">
+            <button className="rw-nav next" onClick={() => go(1)} aria-label="Next" aria-keyshortcuts="ArrowRight" data-shortcut="→">
               <Icon name="chevron-right" size={26} />
             </button>
           </>
@@ -239,11 +239,11 @@ export function Rewind() {
       </div>
 
       <footer className="rw-foot">
-        <button className="icon-btn glass" onClick={() => load('shuffle')} aria-label="Shuffle (S)" data-shortcut="S" title="Shuffle (S)">
+        <button className="icon-btn glass" onClick={() => load('shuffle')} aria-label="Shuffle (S)" aria-keyshortcuts="S" title="Shuffle (S)">
           <Icon name="dice" size={20} />
         </button>
         <Dial count={count} index={index} progress={progress} playing={playing} onToggle={() => setPlaying((p) => !p)} onPick={(i) => { setDir(i > index ? 1 : -1); setIndex(i); progress.set(0) }} />
-        <button className="icon-btn glass" onClick={pickDate} data-shortcut="D" aria-label="Pick a date" title="Pick a date">
+        <button className="icon-btn glass" onClick={pickDate} aria-keyshortcuts="D" aria-label="Pick a date" title="Pick a date">
           <Icon name="calendar" size={20} />
         </button>
         <input
@@ -294,7 +294,7 @@ function Dial({ count, index, progress, playing, onToggle, onPick }: { count: nu
         <circle cx="60" cy="60" r="38" className="rw-ring" />
         <motion.circle cx="60" cy="60" r="38" className="rw-ring-prog" strokeDasharray={dash} transform="rotate(-90 60 60)" />
       </svg>
-      <button className="rw-play" data-shortcut="Space" onClick={onToggle} aria-label={playing ? 'Pause' : 'Play'}>
+      <button className="rw-play" aria-keyshortcuts="Space" onClick={onToggle} aria-label={playing ? 'Pause' : 'Play'}>
         <Icon name={playing ? 'pause' : 'play'} size={24} />
       </button>
       {count > 0 && (

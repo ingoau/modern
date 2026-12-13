@@ -167,12 +167,16 @@ export function Home() {
       if (i >= 0 && i < weeks.length) scrollToPage(i)
     }
   })
-  // `[` / `]` step through weeks (dispatched by the global shortcut handler).
+  // Brackets step through weeks. Zero returns directly to this week, even mid-scroll.
   useEffect(() => {
-    const onWeek = (e: Event) => step.current((e as CustomEvent<number>).detail)
+    const onWeek = (e: Event) => {
+      const delta = (e as CustomEvent<number>).detail
+      if (delta === 0) scrollToPage(0)
+      else step.current(delta)
+    }
     window.addEventListener('modern:week', onWeek)
     return () => window.removeEventListener('modern:week', onWeek)
-  }, [])
+  }, [scrollToPage])
 
   return (
     <div className="home-pager" ref={pager}>
@@ -223,15 +227,23 @@ function WeekPage({
   const mutedCount = accepted.length - accepted.filter((f) => !f.hasMutedInFeed).length
   const feed = useFeed(visibleFriends, weekId)
 
+  // A seen transaction can still be in flight when the viewer closes. Use the
+  // same progress for card badges, the U shortcut and the next handoff.
+  const [marked, setMarked] = useState(() => new Map<string, number>())
+  const seenAt = useCallback((friend: string) => {
+    if (!uid || friend === uid) return Infinity
+    const k = seenKey(weekId, uid, friend)
+    return Math.max(seenTime(seen?.[k]), marked.get(k) ?? 0)
+  }, [marked, seen, uid, weekId])
+
   const entries = useMemo(() => {
     const list = Object.values(feed).filter((e) => e.items.length > 0 || e.locked)
     // Your own week is a card in the row too, like the app.
     if (uid && mine?.length) list.push({ uid, items: mine, locked: false, loading: false })
-    const seenAt = (e: FeedEntry) => (uid && e.uid !== uid ? seenTime(seen?.[seenKey(weekId, uid, e.uid)]) : Infinity)
     const latest = (e: FeedEntry) => Math.max(0, ...e.items.map((m) => m.uploadedAt ?? 0))
     return list
       .map((e) => {
-        const t = seenAt(e)
+        const t = seenAt(e.uid)
         return {
           ...e,
           unseen: e.items.filter((m) => isUnseen(m, t)).length,
@@ -244,33 +256,33 @@ function WeekPage({
         if (!!a.unseen !== !!b.unseen) return a.unseen ? -1 : 1
         return b.latest - a.latest
       })
-  }, [feed, mine, seen, uid, weekId])
+  }, [feed, mine, seenAt, uid])
 
   const feedLoading = !live || friendsLoading || Object.values(feed).some((e) => e.loading)
   const lockedAny = entries.some((e) => e.locked)
-  // People the viewer can run through, in row order.
-  const queue = useMemo(() => entries.filter((e) => !e.locked && e.items.length).map((e) => e.uid), [entries])
+  // Keep the opening order. Check friends still loading last, if they are ready by then.
+  const queue = useMemo(() => [
+    ...entries.filter((e) => !e.locked && e.items.length).map((e) => e.uid),
+    ...Object.values(feed).filter((e) => e.loading && !e.items.length).map((e) => e.uid),
+  ], [entries, feed])
 
   // Latest entries and seen state, so a viewer that runs on to the next person uses fresh data.
-  const latestRef = useRef({ entries, seen })
-  useEffect(() => {
-    latestRef.current = { entries, seen }
-  }, [entries, seen])
-  // Seen points written this session, which the live seen doc may not reflect yet.
-  const markedRef = useRef(new Map<string, number>())
+  const latestRef = useRef({ entries, seenAt })
+  useLayoutEffect(() => {
+    latestRef.current = { entries, seenAt }
+  }, [entries, seenAt])
 
   // Starting on a seen card is a deliberate replay. Starting on an unseen
   // card should never run into replays as the live row reorders itself.
   const openPeople = useCallback(
     (start: number, unseenOnly: boolean) => {
       const open = (from: number) => {
-        const { entries, seen } = latestRef.current
-        const next = nextInWeek(queue, from, entries, unseenOnly, (friend) => {
-          if (!uid || friend === uid) return Infinity
-          const k = seenKey(weekId, uid, friend)
-          return Math.max(seenTime(seen?.[k]), markedRef.current.get(k) ?? 0)
-        })
-        if (!next) return useUI.getState().closeViewer()
+        const { entries, seenAt } = latestRef.current
+        const next = nextInWeek(queue, from, entries, unseenOnly, seenAt)
+        if (!next) {
+          if (from === start) return toast('No unseen photos this week')
+          return useUI.getState().closeViewer()
+        }
         const { entry, index, pos } = next
         const own = entry.uid === uid
         openViewer({
@@ -281,11 +293,16 @@ function WeekPage({
           onShow: (item) => {
             if (!uid || own) return
             const k = seenKey(weekId, uid, entry.uid)
-            const at = nextSeenPoint(item, seenTime(latestRef.current.seen?.[k]), markedRef.current.get(k) ?? 0)
+            const at = nextSeenPoint(item, latestRef.current.seenAt(entry.uid))
             if (at === null) return
-            markedRef.current.set(k, at)
+            setMarked((prev) => new Map(prev).set(k, at))
             markWeekSeen(weekId, entry.uid, at).catch(() => {
-              if (markedRef.current.get(k) === at) markedRef.current.delete(k)
+              setMarked((prev) => {
+                if (prev.get(k) !== at) return prev
+                const next = new Map(prev)
+                next.delete(k)
+                return next
+              })
             })
           },
           onEnd: () => open(pos + 1),
@@ -341,7 +358,7 @@ function WeekPage({
               onClick={() => onStep(-1)}
               disabled={isLast}
               aria-label="Previous week"
-              data-shortcut="["
+              aria-keyshortcuts="["
               title="Previous week ([)"
               style={{ opacity: isLast ? 0.25 : 1 }}
             >
@@ -352,7 +369,7 @@ function WeekPage({
               onClick={() => onStep(1)}
               disabled={isCurrent}
               aria-label="Next week"
-              data-shortcut="]"
+              aria-keyshortcuts="]"
               title="Next week (])"
               style={{ opacity: isCurrent ? 0.25 : 1 }}
             >
@@ -374,7 +391,7 @@ function WeekPage({
         <p className="home-range">
           {weekRangeLabel(weekId)}
           {!isCurrent && (
-            <button className="home-today" onClick={onToday} data-shortcut="0">
+            <button className="home-today" onClick={onToday} aria-keyshortcuts="0">
               Back to this week
             </button>
           )}
@@ -403,7 +420,7 @@ function WeekPage({
       {lockedAny && isCurrent && !(mine?.length ?? 0) && (
         <motion.button
           className="home-lockbar"
-          data-shortcut="N"
+          aria-keyshortcuts="N"
           onClick={() => openComposer()}
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -526,7 +543,7 @@ function FriendCard({
       </Link>
       <motion.button
         className={`fcard-card ${entry.locked ? 'locked' : ''}`}
-        data-shortcut={shortcut}
+        aria-keyshortcuts={shortcut}
         data-media-id={entry.locked ? undefined : cover?.id}
         onClick={entry.locked ? onLocked : onOpen}
         whileHover={{ y: -4 }}

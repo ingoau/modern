@@ -257,7 +257,8 @@ function ViewerInner({ viewer }: { viewer: ViewerState }) {
     if (pendingTap.current !== null) {
       clearTimeout(pendingTap.current)
       pendingTap.current = null
-      if (!like.liked) like.toggle()
+      if (like.loading) return
+      if (!like.liked) void like.toggle()
       setBurst((b) => b + 1)
       return
     }
@@ -324,10 +325,10 @@ function ViewerInner({ viewer }: { viewer: ViewerState }) {
             <span className="viewer-count">
               {index + 1} of {items.length}
             </span>
-            <button className="icon-btn glass" onClick={openMenu} aria-label="More" data-shortcut=".">
+            <button className="icon-btn glass" onClick={openMenu} aria-label="More" aria-keyshortcuts=".">
               <Icon name="more" size={22} />
             </button>
-            <button className="icon-btn glass" onClick={close} aria-label="Close" data-shortcut="Esc">
+            <button className="icon-btn glass" onClick={close} aria-label="Close" aria-keyshortcuts="Escape" data-shortcut="Esc">
               <Icon name="close" size={20} stroke={2} />
             </button>
           </div>
@@ -401,7 +402,7 @@ function ViewerInner({ viewer }: { viewer: ViewerState }) {
                 go(-1)
               }}
               aria-label="Previous"
-              data-shortcut="←"
+              aria-keyshortcuts="ArrowLeft" data-shortcut="←"
             >
               <Icon name="chevron-left" size={26} stroke={2} />
             </button>
@@ -413,7 +414,7 @@ function ViewerInner({ viewer }: { viewer: ViewerState }) {
               go(1)
             }}
             aria-label="Next"
-            data-shortcut="→"
+            aria-keyshortcuts="ArrowRight" data-shortcut="→"
           >
             <Icon name="chevron-right" size={26} stroke={2} />
           </button>
@@ -440,7 +441,7 @@ function ViewerInner({ viewer }: { viewer: ViewerState }) {
               className={`icon-btn glass ${showComments ? 'on' : ''}`}
               onClick={() => setShowComments((v) => !v)}
               aria-label="Comments"
-              data-shortcut="C"
+              aria-keyshortcuts="C"
             >
               <Icon name="comment" size={23} />
             </button>
@@ -460,7 +461,7 @@ function ViewerInner({ viewer }: { viewer: ViewerState }) {
           >
             <div className="viewer-panel-head">
               <b>Comments</b>
-              <button className="icon-btn sm" onClick={() => setShowComments(false)} aria-label="Hide comments" data-shortcut="C">
+              <button className="icon-btn sm" onClick={() => setShowComments(false)} aria-label="Hide comments" aria-keyshortcuts="C">
                 <Icon name="close" size={18} stroke={2} />
               </button>
             </div>

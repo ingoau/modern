@@ -89,10 +89,10 @@ export function Shortcuts() {
       tappedTwice()
     }
     function onKey(e: KeyboardEvent) {
-      if (e.key !== 'Control' && e.key !== 'Meta') return clear()
+      if (isTyping(e) || (e.key !== 'Control' && e.key !== 'Meta')) return clear()
       if (!tappedTwice(e)) return
       if (scope) return clear()
-      // Sheets and viewers are portals. Only hint the layer owning the keyboard.
+      // Portals append after the shell, with nested sheets after their viewer.
       scope = Array.from(document.querySelectorAll<HTMLElement>('.shell, .viewer, .sheet-root, .pal-scrim')).at(-1)
       scope?.setAttribute('data-key-hints', '')
     }
@@ -162,10 +162,11 @@ export function Shortcuts() {
         }
         case '[':
         case ']':
-          if (location.pathname === '/') window.dispatchEvent(new CustomEvent('modern:week', { detail: e.key === '[' ? -1 : 1 }))
-          break
         case '0':
-          if (location.pathname === '/') navigate('/', { replace: true })
+          if (location.pathname === '/') {
+            e.preventDefault()
+            window.dispatchEvent(new CustomEvent('modern:week', { detail: e.key === '[' ? -1 : e.key === ']' ? 1 : 0 }))
+          }
           break
         case 'u':
           if (location.pathname === '/') window.dispatchEvent(new Event('modern:unseen'))

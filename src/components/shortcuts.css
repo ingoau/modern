@@ -1,8 +1,8 @@
-:where([data-key-hints] [data-shortcut]) {
+:where([aria-keyshortcuts], [data-shortcut]) {
   position: relative;
 }
-[data-key-hints] [data-shortcut]:not(:disabled)::after {
-  content: attr(data-shortcut);
+[data-key-hints] :is([aria-keyshortcuts], [data-shortcut]):not(:disabled)::after {
+  content: attr(aria-keyshortcuts) / "";
   position: absolute;
   z-index: 3;
   top: -5px;
@@ -13,14 +13,18 @@
   white-space: nowrap;
   font: 650 12px/1.15 var(--font-ui);
   letter-spacing: 0;
-  color: #171717;
-  background: #ffdf70;
-  border: 1px solid #31280d;
+  color: var(--hint-ink);
+  background: var(--hint-bg);
+  border: 1px solid var(--hint-ink);
   border-radius: 6px;
   box-shadow: 0 2px 4px #0003;
   pointer-events: none;
 }
-[data-key-hints] :is(.fcard-card, .strip-add)[data-shortcut]::after {
+/* Display short labels and multi-step G sequences, which ARIA can't express. */
+[data-key-hints] [data-shortcut]:not(:disabled)::after {
+  content: attr(data-shortcut) / "";
+}
+[data-key-hints] :is(.fcard-card, .strip-add)[aria-keyshortcuts]::after {
   top: 12px;
   left: 12px;
   right: auto;

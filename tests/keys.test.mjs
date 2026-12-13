@@ -36,3 +36,11 @@ test('chords, key repeats, held keys, mixed modifiers and blur cancel a double t
     assert.equal(tap(check, 'Meta', 240), false)
   }
 })
+
+test('a Control release with Meta held does not count as a solo tap', () => {
+  const detect = doubleModifier()
+  tap(detect, 'Control', 0)
+  detect({ type: 'keydown', key: 'Control', timeStamp: 100, ctrlKey: true })
+  assert.equal(detect({ type: 'keyup', key: 'Control', timeStamp: 140, ctrlKey: false, metaKey: true }), false)
+  assert.equal(tap(detect, 'Control', 220), false)
+})

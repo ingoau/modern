@@ -282,7 +282,7 @@ export function Composer() {
         }}
       >
         <header className="cmp-head">
-          <button className="icon-btn" onClick={dismiss} aria-label="Close" data-shortcut="Esc" disabled={busy}>
+          <button className="icon-btn" onClick={dismiss} aria-label="Close" aria-keyshortcuts="Escape" data-shortcut="Esc" disabled={busy}>
             <Icon name="back" size={24} stroke={2} />
           </button>
           <h2 className="cmp-title">{albumId ? 'Add to Album' : 'Add to Your Week'}</h2>

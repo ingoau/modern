@@ -25,14 +25,15 @@ import './comments.css'
 export function useLikeToggle(item: MediaDoc | undefined) {
   const uid = useUid()
   const ref = useMemo(() => (item ? mediaRefOf(item) : null), [item])
-  const { data } = useMyLike(ref, uid)
+  const { data, loading } = useMyLike(ref, uid)
   // Firestore emits local writes and rolls back rejected writes on this photo's
   // own subscription. A second optimistic flag can leak into the next photo.
   const liked = !!data
   return {
     liked,
+    loading,
     async toggle() {
-      if (!ref || !item || !uid) return
+      if (!ref || !item || !uid || loading) return
       try {
         if (liked) await unlike(ref)
         else await like(ref, item)
@@ -51,7 +52,9 @@ export function LikeButton({ state }: { state: ReturnType<typeof useLikeToggle> 
       whileTap={{ scale: 0.8 }}
       aria-label={state.liked ? 'Unlike' : 'Like'}
       aria-pressed={state.liked}
-      data-shortcut="F"
+      aria-busy={state.loading}
+      disabled={state.loading}
+      aria-keyshortcuts="F"
     >
       <Icon name={state.liked ? 'heart-fill' : 'heart'} size={24} />
     </motion.button>

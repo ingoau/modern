@@ -13,8 +13,9 @@ run. Anyone with an account can sign in with their phone number.
   lock, "On this week" memories, and week-by-week history (`[` / `]`).
 - **Viewer:** full-screen stories with swipe/drag, tap zones, double-click to like, comments, caption, replies,
   comment likes, private replies, tagging, location, share links, download, report and delete.
-- **Composer:** drag-and-drop, paste or pick photos. EXIF capture time and GPS are read, and images are
-  resized and re-encoded in the browser. Older photos post as Memories. Captions and locations are supported.
+- **Composer:** drag-and-drop, paste or pick photos and videos. EXIF capture time and GPS are read, and images are
+  resized and re-encoded in the browser. Videos post as they are, with a poster frame and their duration.
+  Older photos post as Memories. Captions and locations are supported.
 - **Friends:** search, requests (incoming, sent and hidden), suggestions, invites, mutuals.
 - **Profile:** week history, Keys, block/mute/unfriend, QR share, recap generator (week / month /
   year → story, feed or square image).
@@ -25,8 +26,10 @@ run. Anyone with an account can sign in with their phone number.
 - **Settings:** profile, privacy, notifications, blocked users, appearance (light / dark / system), account.
 - **Keyboard:** `⌘K` command palette, `?` for the full list, `G` then a letter to jump between sections.
 
-Not available on the web: video upload (playback works), in-app purchases, contacts sync and
-postcard payments.
+Videos are uploaded unchanged, so they play in the browser only if it can decode their format (MP4 and
+WebM with common codecs work in most browsers; HEVC `.mov` files may not).
+
+Not available on the web: in-app purchases, contacts sync and postcard payments.
 
 ## Develop
 

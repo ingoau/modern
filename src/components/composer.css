@@ -95,6 +95,20 @@
 .cmp-tile.add:hover {
   background: var(--fill-2);
 }
+.cmp-play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 99px;
+  background: rgb(0 0 0 / 0.55);
+  color: #fff;
+  pointer-events: none;
+}
 .cmp-memory {
   position: absolute;
   left: 6px;

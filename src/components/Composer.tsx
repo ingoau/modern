@@ -6,6 +6,7 @@ import type { MediaDoc } from '../data/types'
 import { errorMessage } from '../lib/errors'
 import { placeName } from '../lib/geocode'
 import { useUI, toast } from '../lib/ui'
+import { loadPosterFrame } from '../lib/video'
 import { currentWeekId, weekIdOf, weekStart } from '../lib/weeks'
 import { DraftViewer, type DraftPatch } from './DraftViewer'
 import { Icon } from './Icon'
@@ -35,7 +36,11 @@ type Draft = {
   sent?: number
   /** The posted photo's id, so the week's live list doesn't show it twice. */
   mediaId?: string
+  /** Set for a video: `file` is the video and `poster` its first frame, which is posted as the image. */
+  video?: { durationSeconds: number; poster: Encoded }
 }
+
+type Encoded = { blob: Blob; width: number; height: number }
 
 const MAX_EDGE = 2400
 const MAX_FILES = 20
@@ -59,21 +64,46 @@ async function readExif(file: File) {
   }
 }
 
-/** Downscales to MAX_EDGE and re-encodes as WebP (JPEG where WebP encoding is unsupported). */
-async function encode(file: File) {
-  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' })
-  const scale = Math.min(1, MAX_EDGE / Math.max(bmp.width, bmp.height))
-  const w = Math.round(bmp.width * scale)
-  const h = Math.round(bmp.height * scale)
+/** Draws `source` scaled down to MAX_EDGE and re-encodes it as WebP (JPEG where WebP encoding is unsupported). */
+async function encodeDrawable(source: CanvasImageSource, sourceWidth: number, sourceHeight: number): Promise<Encoded> {
+  const scale = Math.min(1, MAX_EDGE / Math.max(sourceWidth, sourceHeight))
+  const w = Math.round(sourceWidth * scale)
+  const h = Math.round(sourceHeight * scale)
   const canvas = document.createElement('canvas')
   canvas.width = w
   canvas.height = h
-  canvas.getContext('2d')!.drawImage(bmp, 0, 0, w, h)
-  bmp.close()
+  canvas.getContext('2d')!.drawImage(source, 0, 0, w, h)
   let blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/webp', 0.88))
   if (!blob || blob.type !== 'image/webp') blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', 0.9))
   if (!blob) throw new Error("Couldn't process that image.")
   return { blob, width: w, height: h }
+}
+
+async function encode(file: File) {
+  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' })
+  try {
+    return await encodeDrawable(bmp, bmp.width, bmp.height)
+  } finally {
+    bmp.close()
+  }
+}
+
+/** Reads a video's duration and encodes a frame a little way in as its poster image. */
+async function videoPoster(file: File, signal: AbortSignal) {
+  const video = document.createElement('video')
+  const url = URL.createObjectURL(file)
+  try {
+    video.muted = true
+    video.playsInline = true
+    video.preload = 'auto'
+    video.src = url
+    const durationSeconds = await loadPosterFrame(video, signal)
+    return { durationSeconds, poster: await encodeDrawable(video, video.videoWidth, video.videoHeight) }
+  } finally {
+    video.removeAttribute('src')
+    video.load()
+    URL.revokeObjectURL(url)
+  }
 }
 
 let seq = 0
@@ -91,6 +121,8 @@ export function Composer() {
   const [busy, setBusy] = useState(false)
   const [over, setOver] = useState(false)
   const input = useRef<HTMLInputElement>(null)
+  const reads = useRef<AbortController | null>(null)
+  useEffect(() => () => reads.current?.abort(), [])
   // Read by the paste and drop handlers, which outlive a render.
   const busyRef = useRef(false)
   useEffect(() => {
@@ -101,17 +133,41 @@ export function Composer() {
   const { data: posted } = useWeekMedia(open && !albumId ? uid : null, week)
 
   const add = useCallback(async (files: Iterable<File>) => {
+    if (!useUI.getState().composer) return
     // Photos added mid-upload would be dropped when the composer closes.
     if (busyRef.current) {
       toast('Wait for these photos to finish posting.')
       return
     }
-    const list = [...files].filter((f) => f.type.startsWith('image/'))
-    const skipped = [...files].filter((f) => f.type.startsWith('video/')).length
-    if (skipped) toast('Video uploads need the mobile app — photos only here.')
+    const list = [...files].filter((f) => f.type.startsWith('image/') || f.type.startsWith('video/'))
     if (!list.length) return
+    const { signal } = (reads.current ??= new AbortController())
     const next: Draft[] = []
     for (const file of list) {
+      if (signal.aborted) break
+      if (file.type.startsWith('video/')) {
+        let video: Awaited<ReturnType<typeof videoPoster>>
+        try {
+          video = await videoPoster(file, signal)
+        } catch (err) {
+          if (signal.aborted) break
+          toast(errorMessage(err, "Couldn't read that video."), 'error')
+          continue
+        }
+        next.push({
+          key: `d${++seq}`,
+          file,
+          preview: URL.createObjectURL(video.poster.blob),
+          status: 'idle',
+          caption: '',
+          comments: [],
+          location: '',
+          locating: false,
+          capturedAt: new Date(file.lastModified),
+          video: { durationSeconds: video.durationSeconds, poster: video.poster },
+        })
+        continue
+      }
       const exif = await readExif(file)
       next.push({
         key: `d${++seq}`,
@@ -125,10 +181,10 @@ export function Composer() {
         ...exif,
       })
     }
-    // Posting may have started while the photos were being read.
-    if (busyRef.current) {
+    // EXIF reads and canvas encoding can finish after dismissal, even after a new composer opens.
+    if (signal.aborted || busyRef.current) {
       next.forEach((x) => URL.revokeObjectURL(x.preview))
-      toast('Wait for these photos to finish posting.')
+      if (!signal.aborted) toast('Wait for these photos to finish posting.')
       return
     }
     setDrafts((d) => {
@@ -184,6 +240,8 @@ export function Composer() {
   const [viewing, setViewing] = useState<string | null>(null)
 
   function reset() {
+    reads.current?.abort()
+    reads.current = null
     drafts.forEach((d) => URL.revokeObjectURL(d.preview))
     setDrafts([])
     setViewing(null)
@@ -223,13 +281,14 @@ export function Composer() {
             const late = new Promise<null>((r) => setTimeout(() => r(null), 3000))
             location = (await Promise.race([placeName(d.latitude, d.longitude), late])) ?? ''
           }
-          const img = await encode(d.file)
+          const img = d.video ? d.video.poster : await encode(d.file)
           const payload = {
             ...img,
             capturedAt: d.capturedAt,
             latitude: d.latitude,
             longitude: d.longitude,
             locationName: location.trim() || undefined,
+            video: d.video ? { file: d.file, durationSeconds: d.video.durationSeconds } : undefined,
           }
           media = albumId ? await uploadToJournal(albumId, payload) : await uploadToWeek(payload)
           patch(d.key, { media, mediaId: media.id })
@@ -301,7 +360,7 @@ export function Composer() {
         <input
           ref={input}
           type="file"
-          accept="image/*"
+          accept="image/*,video/*"
           multiple
           hidden
           onChange={(e) => {
@@ -339,6 +398,11 @@ export function Composer() {
                   {(d.caption || d.comments.length > 0) && (
                     <span className="cmp-has-notes" aria-hidden>
                       <Icon name="comment" size={12} stroke={2.2} />
+                    </span>
+                  )}
+                  {d.video && (
+                    <span className="cmp-play" aria-hidden>
+                      <Icon name="play" size={14} stroke={2} />
                     </span>
                   )}
                   {d.status === 'uploading' && <span className="cmp-spin" />}

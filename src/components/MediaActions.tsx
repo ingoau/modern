@@ -17,6 +17,7 @@ import { useUid } from '../data/hooks'
 import type { MediaDoc } from '../data/types'
 import { errorMessage } from '../lib/errors'
 import { toast, useUI } from '../lib/ui'
+import { videoExtension } from '../lib/video'
 import { rememberCaption, useCaption } from './caption'
 import { FriendPicker } from './FriendPicker'
 import { ActionList, Sheet } from './Sheet'
@@ -76,7 +77,8 @@ export function MediaActions({ item, open, onClose }: { item: MediaDoc; open: bo
       const blob = await res.blob()
       const a = document.createElement('a')
       a.href = URL.createObjectURL(blob)
-      a.download = `${item.id}.${item.videoURL ? 'mp4' : blob.type.split('/')[1] || 'webp'}`
+      const ext = item.videoURL ? videoExtension(blob.type, item.videoURL) : blob.type.split('/')[1] || 'webp'
+      a.download = `${item.id}.${ext}`
       a.click()
       setTimeout(() => URL.revokeObjectURL(a.href), 2000)
     })

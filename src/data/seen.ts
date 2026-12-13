@@ -1,4 +1,5 @@
 import { toDate } from '../lib/weeks.ts'
+import type { FeedEntry } from './feed'
 import type { MediaDoc } from './types'
 
 /** Android stores seen times rounded up to whole milliseconds, so allow for that when comparing. */
@@ -30,3 +31,21 @@ export function nextSeenPoint(item: Pick<MediaDoc, 'createdAt'>, ...known: numbe
 /** Index of the first photo newer than `seenAt`, or -1 when every photo has been seen. */
 export const firstUnseenIndex = (items: Pick<MediaDoc, 'createdAt'>[], seenAt: number) =>
   items.findIndex((m) => isUnseen(m, seenAt))
+
+/** Keep the original row order, but recheck access and progress at each handoff. */
+export function nextInWeek(
+  queue: string[],
+  from: number,
+  entries: FeedEntry[],
+  unseenOnly: boolean,
+  seenAt: (uid: string) => number,
+) {
+  for (let pos = from; pos < queue.length; pos++) {
+    const entry = entries.find((e) => e.uid === queue[pos])
+    if (!entry || entry.locked || !entry.items.length) continue
+    const index = firstUnseenIndex(entry.items, seenAt(entry.uid))
+    if (unseenOnly && index < 0) continue
+    return { entry, index: Math.max(0, index), pos }
+  }
+  return null
+}

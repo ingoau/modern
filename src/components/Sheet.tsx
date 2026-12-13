@@ -91,7 +91,7 @@ export function Sheet({
             {!bare && (
               <header className="sheet-head" onPointerDown={(e) => drag.start(e)}>
                 <div className="sheet-title">{title}</div>
-                <button className={`icon-btn sm ${dark ? 'dark' : 'sheet-x'}`} onClick={onClose} aria-label="Close">
+                <button className={`icon-btn sm ${dark ? 'dark' : 'sheet-x'}`} onClick={onClose} aria-label="Close" aria-keyshortcuts="Escape" data-shortcut="Esc">
                   <Icon name="close" size={18} stroke={2} />
                 </button>
               </header>

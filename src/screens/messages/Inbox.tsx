@@ -33,7 +33,7 @@ export function Inbox({ activeId, onCompose }: { activeId?: string; onCompose: (
     <div className="msg-inbox">
       <header className="msg-inbox-head">
         <h1 className="display msg-inbox-title">Messages</h1>
-        <button className="icon-btn msg-compose-btn" onClick={onCompose} aria-label="New message" title="New message">
+        <button className="icon-btn msg-compose-btn" onClick={onCompose} aria-keyshortcuts="M" aria-label="New message" title="New message">
           <Icon name="pencil" size={21} />
         </button>
       </header>
@@ -54,7 +54,7 @@ export function Inbox({ activeId, onCompose }: { activeId?: string; onCompose: (
           <div className="empty-state msg-inbox-empty">
             <h3>No messages yet</h3>
             <p>Start a conversation with a friend or a group.</p>
-            <button className="pill solid" onClick={onCompose}>
+            <button className="pill solid" onClick={onCompose} aria-keyshortcuts="M">
               New message
             </button>
           </div>

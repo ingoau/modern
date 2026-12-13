@@ -25,23 +25,19 @@ import './comments.css'
 export function useLikeToggle(item: MediaDoc | undefined) {
   const uid = useUid()
   const ref = useMemo(() => (item ? mediaRefOf(item) : null), [item])
-  const { data } = useMyLike(ref, uid)
-  const [optimistic, setOptimistic] = useState<boolean | null>(null)
-  useEffect(() => setOptimistic(null), [data, item?.id])
-  const liked = optimistic ?? !!data
-  const isMine = !!item && item.creatorId === uid
+  const { data, loading } = useMyLike(ref, uid)
+  // Firestore emits local writes and rolls back rejected writes on this photo's
+  // own subscription. A second optimistic flag can leak into the next photo.
+  const liked = !!data
   return {
     liked,
-    isMine,
+    loading,
     async toggle() {
-      if (!ref || !item) return
-      const next = !liked
-      setOptimistic(next)
+      if (!ref || !item || !uid || loading) return
       try {
-        if (next) await like(ref, item)
-        else await unlike(ref)
+        if (liked) await unlike(ref)
+        else await like(ref, item)
       } catch (err) {
-        setOptimistic(null)
         toast(errorMessage(err, "Couldn't update your like."), 'error')
       }
     },
@@ -56,19 +52,11 @@ export function LikeButton({ state }: { state: ReturnType<typeof useLikeToggle> 
       whileTap={{ scale: 0.8 }}
       aria-label={state.liked ? 'Unlike' : 'Like'}
       aria-pressed={state.liked}
+      aria-busy={state.loading}
+      disabled={state.loading}
+      aria-keyshortcuts="F"
     >
-      <AnimatePresence mode="popLayout" initial={false}>
-        <motion.span
-          key={String(state.liked)}
-          initial={{ scale: 0.4, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          exit={{ scale: 0.4, opacity: 0 }}
-          transition={{ type: 'spring', stiffness: 600, damping: 22 }}
-          style={{ display: 'grid' }}
-        >
-          <Icon name={state.liked ? 'heart-fill' : 'heart'} size={24} />
-        </motion.span>
-      </AnimatePresence>
+      <Icon name={state.liked ? 'heart-fill' : 'heart'} size={24} />
     </motion.button>
   )
 }

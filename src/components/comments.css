@@ -183,7 +183,11 @@
 .liker-row:hover {
   background: var(--fill-2);
 }
-.like-btn.liked {
+.like-btn:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+.icon-btn.glass.like-btn.liked {
   color: var(--red);
-  background: #fff !important;
+  background: #fff;
 }

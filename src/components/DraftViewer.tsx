@@ -154,7 +154,7 @@ export function DraftViewer({
                 <Icon name="more" size={22} />
               </button>
             )}
-            <button className="icon-btn glass" onClick={onClose} aria-label="Back to all photos">
+            <button className="icon-btn glass" onClick={onClose} aria-label="Back to all photos" aria-keyshortcuts="Escape" data-shortcut="Esc">
               <Icon name="close" size={20} stroke={2} />
             </button>
           </div>
@@ -174,12 +174,12 @@ export function DraftViewer({
             </motion.div>
           </AnimatePresence>
           {index > 0 && (
-            <button className="viewer-nav prev" onClick={() => step(-1)} aria-label="Previous photo">
+            <button className="viewer-nav prev" onClick={() => step(-1)} aria-label="Previous photo" aria-keyshortcuts="ArrowLeft" data-shortcut="←">
               <Icon name="chevron-left" size={26} stroke={2} />
             </button>
           )}
           {index < count - 1 && (
-            <button className="viewer-nav next" onClick={() => step(1)} aria-label="Next photo">
+            <button className="viewer-nav next" onClick={() => step(1)} aria-label="Next photo" aria-keyshortcuts="ArrowRight" data-shortcut="→">
               <Icon name="chevron-right" size={26} stroke={2} />
             </button>
           )}

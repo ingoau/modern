@@ -21,21 +21,20 @@ export function PrivacySection() {
       <LoadError error={error} />
       <Group title="Friends & captions">
         <ToggleRow
-          label="Lock my friend requests"
-          sub="Nobody can send you new friend requests"
+          label="Block new friend requests"
           on={locked}
           disabled={!me}
           onChange={(next) => void run('locked', next, () => setFriendRequestsLocked(next))}
         />
         <ToggleRow
           label="Neighborhood captions"
-          sub="Automatically caption photos with the neighborhood they were taken in"
+          sub="Add the neighborhood to photo captions automatically"
           {...flag('neighborhoodCaptionsDisabled', { invert: true })}
         />
       </Group>
 
       <Group title="Location data">
-        <InfoRow icon="location" label="Delete locations from all past posts" sub="Removes location info from every photo you've posted">
+        <InfoRow icon="location" label="Remove locations from all past photos and videos">
           <button className="pill sm danger" onClick={() => setConfirm(true)}>
             Delete…
           </button>
@@ -81,8 +80,7 @@ function StripLocationsSheet({ open, onClose }: { open: boolean; onClose: () => 
       }
     >
       <p className="set-sheet-text">
-        This removes the location from every photo and video you've posted so far. It can't be undone. New posts
-        can still include a location.
+        This permanently removes locations from all past photos and videos. You can still add locations to new posts.
       </p>
     </Sheet>
   )

@@ -13,11 +13,11 @@ export function AboutSection() {
     <>
       <div className="set-about">
         <span className="set-about-name display">Modern</span>
-        <span className="set-about-sub">An unofficial desktop client</span>
+        <span className="set-about-sub">An unofficial web client for Retro</span>
         <span className="set-about-version">Version {VERSION}</span>
       </div>
 
-      <Group note="Modern isn't made by or affiliated with the service it connects to. Your account and data are governed by that service's policies.">
+      <Group note="Modern isn’t affiliated with Retro. Retro’s policies apply to your account and data.">
         {LINKS.map((l) => (
           <a key={l.href} className="set-row set-row-click set-link" href={l.href} target="_blank" rel="noreferrer noopener">
             <span className="set-row-text">

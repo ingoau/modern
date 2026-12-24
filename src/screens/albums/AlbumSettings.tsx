@@ -114,7 +114,7 @@ export function AlbumSettingsSheet({
   const remove = async () => {
     const ok = await confirm({
       title: `Delete “${journal.name || 'this album'}”?`,
-      body: 'Every photo and note in it will be deleted for all members. This can’t be undone.',
+      body: 'This deletes all photos and notes in the album for everyone. You can’t undo it.',
       confirmLabel: 'Delete album',
       danger: true,
     })
@@ -373,7 +373,7 @@ function MembersSection({
                 Invite
               </button>
             </div>
-            {phone && !phoneOk && <small className="alb-field-err">Use international format, starting with + and the country code.</small>}
+            {phone && !phoneOk && <small className="alb-field-err">Start with + and the country code.</small>}
           </form>
 
           {(invites.data?.length ?? 0) > 0 && (
@@ -535,7 +535,7 @@ export function SharingPanel({ journal, perms, confirm }: { journal: JournalDoc;
           </button>
         </div>
       ) : (
-        <p className="alb-set-hint">There's no public link right now.</p>
+        <p className="alb-set-hint">No public link.</p>
       )}
       {can && (
         <div className="alb-inline-actions">
@@ -544,7 +544,7 @@ export function SharingPanel({ journal, perms, confirm }: { journal: JournalDoc;
             disabled={busy}
             onClick={async () => {
               if (link) {
-                const ok = await confirm({ title: 'Reset link?', body: 'The current link will stop working. Anyone who has it will need the new one.', confirmLabel: 'Reset link' })
+                const ok = await confirm({ title: 'Reset link?', body: 'The old link will stop working. Share the new link instead.', confirmLabel: 'Reset link' })
                 if (!ok) return
               }
               void doBusy(() => resetJournalPublicSlug(id), "Couldn't create a new link.", link ? 'Link reset' : 'Link created')
@@ -589,7 +589,7 @@ export function SharingPanel({ journal, perms, confirm }: { journal: JournalDoc;
       )}
 
       <div className="alb-label">Invite link</div>
-      <p className="alb-set-hint">A private link that lets someone join as a member.</p>
+      <p className="alb-set-hint">Anyone with this private link can join the album.</p>
       <div className="alb-inline-actions">
         <button
           className="pill sm"

@@ -72,7 +72,7 @@ export function AlbumsScreen() {
             <BookCover look={{ name: 'Your first album', coverFont: 'roslindale', coverGradientVariant: '173374' }} tilt />
           </div>
           <h3>Make an album</h3>
-          <p>Collect photos and notes with friends for a trip, a person, or a hobby, all in one shared book.</p>
+          <p>Share photos and notes with friends.</p>
           <button className="pill solid" onClick={() => setCreating(true)}>
             <Icon name="plus" size={18} stroke={2.2} />
             New album

@@ -208,7 +208,7 @@ export function Profile() {
             <div className="prof-keyhint">
               <Icon name="key" size={22} />
               <p>
-                Friends can see the latest 4 weeks. Ask {user?.username} for a key to see everything.
+                Friends can see the last four weeks. Ask {user?.username} for a key to see older posts.
               </p>
             </div>
           )}

@@ -47,8 +47,7 @@ export function NotificationsSection() {
       <div className="set-callout">
         <Icon name="bell" size={20} />
         <p>
-          Push notifications are delivered to the mobile apps. This web client can't receive them, but the
-          choices here apply to every device you're signed in on.
+          Only Retro’s mobile apps receive push notifications. These settings apply to all devices where you’re signed in.
         </p>
       </div>
 
@@ -84,7 +83,7 @@ export function NotificationsSection() {
               >
                 <span className="set-row-text">
                   <b>Pause all notifications</b>
-                  <small>Take a break from every push notification for a while.</small>
+                  <small>Choose how long to pause alerts.</small>
                 </span>
                 <div className="chips">
                   {PAUSES.map((p) => (
@@ -123,7 +122,7 @@ export function NotificationsSection() {
       </Group>
 
       <Group title="Reminders">
-        <ToggleRow label="End-of-week reminder" sub="A nudge before your week closes" {...push('pushDisabledForEndOfWeekReminder')} />
+        <ToggleRow label="End-of-week reminder" sub="Get a reminder before the week ends" {...push('pushDisabledForEndOfWeekReminder')} />
         <ToggleRow
           label="On this week reminders"
           sub="Reminders about photos from this week in past years"

@@ -53,16 +53,14 @@ export function Onboarding({ initialName }: { initialName?: string }) {
       <div className="login-inner">
         <header className="login-hero">
           <div className="login-mark display">Modern</div>
-          <h1 className="login-tag serif">
-            Welcome — <em>let's set you up</em>
-          </h1>
+          <h1 className="login-tag serif">Set up your Retro profile</h1>
         </header>
         <motion.div className="login-card" layout>
           <AnimatePresence mode="wait" initial={false}>
             {step === 'name' ? (
               <motion.form key="name" onSubmit={submitName} initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }}>
                 <h2 className="login-title">What's your name?</h2>
-                <p className="login-sub">This is how friends will see you.</p>
+                <p className="login-sub">Friends will see this name.</p>
                 <input className="phone-input onb-input" autoFocus placeholder="Full name" autoComplete="name" value={name} maxLength={50} onChange={(e) => setName(e.target.value)} />
                 {error && <p className="login-error">{error}</p>}
                 <button className="login-cta" disabled={!name.trim() || busy}>
@@ -72,7 +70,7 @@ export function Onboarding({ initialName }: { initialName?: string }) {
             ) : (
               <motion.form key="user" onSubmit={submitUsername} initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }}>
                 <h2 className="login-title">Pick a username</h2>
-                <p className="login-sub">Friends can find you by it. You can change it later.</p>
+                <p className="login-sub">Friends can find you by username. You can change it later.</p>
                 <div className="onb-user">
                   <span>@</span>
                   <input

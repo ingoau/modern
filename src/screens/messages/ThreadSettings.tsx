@@ -94,7 +94,7 @@ export function ThreadSettings({
         footer={
           <div className="msg-new-foot">
             {error && <p className="msg-inline-error">{error}</p>}
-            {direct && <p className="muted msg-note">This starts a new group chat with everyone selected.</p>}
+            {direct && <p className="muted msg-note">This starts a group chat with everyone you select.</p>}
             <button
               className="pill solid block lg"
               disabled={!picked.length || !!busy}

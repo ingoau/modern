@@ -13,13 +13,12 @@ if (missing.length) {
     <main style={{ maxWidth: 520, margin: '15vh auto', padding: 24, lineHeight: 1.5 }}>
       <h1 style={{ fontSize: 22 }}>Missing build settings</h1>
       <p>
-        Set {missing.map((name, i) => (
+        Copy <code>.env.example</code> to <code>.env</code>. Set {missing.map((name, i) => (
           <span key={name}>
             {i ? ', ' : ''}
             <code>{name}</code>
           </span>
-        ))}{' '}
-        when building. Copy <code>.env.example</code> to <code>.env</code> and fill it in; the README explains where the values come from.
+        ))} before building. See the README for details.
       </p>
     </main>,
   )

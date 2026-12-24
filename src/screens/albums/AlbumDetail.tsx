@@ -140,7 +140,7 @@ export function AlbumScreen() {
             <div className="empty-state alb-content-empty">
               <Icon name="image" size={40} />
               <h3>Nothing here yet</h3>
-              <p>Add the first photos, or write a note about the day.</p>
+              <p>Add photos or write a note.</p>
               <div className="alb-inline-actions">
                 <button className="pill solid" onClick={() => openComposer({ albumId: id })}>
                   Add photos

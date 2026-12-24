@@ -195,7 +195,7 @@ export function Rewind() {
           <div className="rw-empty">
             <Icon name="rewind" size={44} stroke={1.2} />
             <h2 className="display">Nothing to rewind yet</h2>
-            <p>Once you've posted for a few weeks, your past photos will play here.</p>
+            <p>Your photos will play here after a few weeks of posting.</p>
             <button className="pill solid" onClick={() => useUI.getState().openComposer()} aria-keyshortcuts="N">
               Add photos
             </button>

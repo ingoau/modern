@@ -49,8 +49,8 @@ export function AccountSection() {
       <Group title="Premium">
         <InfoRow
           icon="crown"
-          label="Premium is managed in the mobile app"
-          sub="Subscriptions are bought and managed through the App Store or Google Play. This web client can't change them."
+          label="Premium subscription"
+          sub="Buy or manage Premium in the App Store or Google Play."
         />
       </Group>
 
@@ -189,8 +189,8 @@ function DeleteAccountSheet({ open, onClose, username, ready }: { open: boolean;
     >
       <div className="set-danger-body">
         <p className="set-sheet-text">
-          <b>This is permanent and can't be undone.</b> Your account and everything in it, including your photos, videos,
-          comments, messages and friends, will be deleted. You won't be able to get any of it back.
+          <b>You can’t undo this.</b> This deletes your account and all its data, including your photos, videos,
+          comments, messages and friends list.
         </p>
         <p className="set-sheet-text muted">
           Deleting your account doesn't cancel a Premium subscription. Cancel it in the App Store or Google Play first.

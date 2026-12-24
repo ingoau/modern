@@ -21,7 +21,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode; resetKey?: s
     return (
       <div className="empty-state" role="alert">
         <h3>Something went wrong</h3>
-        <p>This page hit an error. Other pages should still work.</p>
+        <p>Try again or open another page.</p>
         <button className="pill solid" onClick={() => this.setState({ error: null })}>
           Try again
         </button>

@@ -49,7 +49,7 @@ export function AppearanceSection() {
       <Group title="Viewer">
         <ToggleRow
           label="Advance after liking"
-          sub="Move on to the next photo after you like one"
+          sub="Show the next photo after a like"
           {...flag('advanceOnLikeDisabled', { invert: true })}
         />
       </Group>

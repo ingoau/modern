@@ -8,7 +8,7 @@ const EMAILS: { key: EmailKey; label: string }[] = [
   { key: 'newDm', label: 'New direct message' },
   { key: 'friendRequest', label: 'New friend request' },
   { key: 'friendAccepted', label: 'Friend request accepted' },
-  { key: 'addedToJournal', label: 'Added to a journal' },
+  { key: 'addedToJournal', label: 'Added to an album' },
 ]
 
 export function EmailSection() {
@@ -25,7 +25,7 @@ export function EmailSection() {
       <Group title="Summaries">
         <ToggleRow
           label="Missed activity & weekly summary"
-          sub="Occasional round-ups of what your friends posted"
+          sub="A summary of your friends’ posts"
           {...flag('reengagementEmailsEnabled', { fallback: true })}
         />
       </Group>

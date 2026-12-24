@@ -469,7 +469,7 @@ export function Conversation({ threadId }: { threadId: string }) {
           ))}
           <AnimatePresence>{typingUsers && <TypingBubble key="typing" users={typers} group={group} />}</AnimatePresence>
           {!loadingFirst && raw && visible.length === 0 && (
-            <div className="msg-say-hi muted">No messages yet. Say hi 👋</div>
+            <div className="msg-say-hi muted">No messages yet.</div>
           )}
         </div>
       </div>

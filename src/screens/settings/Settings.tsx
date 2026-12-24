@@ -20,13 +20,13 @@ type Section = { id: string; label: string; icon: IconName; desc: string; Body: 
 
 const SECTIONS: Section[] = [
   { id: 'profile', label: 'Profile', icon: 'profile', desc: 'Your photo, name and username.', Body: ProfileSection },
-  { id: 'notifications', label: 'Notifications', icon: 'bell', desc: 'Choose what the mobile apps notify you about.', Body: NotificationsSection },
+  { id: 'notifications', label: 'Notifications', icon: 'bell', desc: 'Choose which alerts you get on your phone.', Body: NotificationsSection },
   { id: 'email', label: 'Email', icon: 'mail', desc: 'Choose which emails you get.', Body: EmailSection },
   { id: 'privacy', label: 'Privacy & safety', icon: 'lock', desc: 'Friend requests, locations and blocked people.', Body: PrivacySection },
   { id: 'appearance', label: 'Appearance', icon: 'sparkle', desc: 'How Modern looks on this device.', Body: AppearanceSection },
   { id: 'postcards', label: 'Postcards', icon: 'send', desc: 'Your mailing address and postcard credits.', Body: PostcardsSection },
   { id: 'account', label: 'Account', icon: 'gear', desc: 'Codes, subscription and signing out.', Body: AccountSection },
-  { id: 'about', label: 'About', icon: 'note', desc: 'Version and legal.', Body: AboutSection },
+  { id: 'about', label: 'About', icon: 'note', desc: 'Version and policies.', Body: AboutSection },
 ]
 
 const ease = [0.22, 1, 0.36, 1] as const

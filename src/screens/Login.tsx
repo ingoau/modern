@@ -77,9 +77,8 @@ export function Login() {
           transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
         >
           <div className="login-mark display">Modern</div>
-          <h1 className="login-tag serif">
-            Your friends, <em>week to week</em>
-          </h1>
+          <h1 className="login-tag serif">A web client for Retro</h1>
+          <p className="login-description">Share photos from your week and catch up with friends.</p>
         </motion.header>
 
         <motion.div
@@ -100,8 +99,8 @@ export function Login() {
                 transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
                 onSubmit={submitPhone}
               >
-                <h2 className="login-title">What's your number?</h2>
-                <p className="login-sub">We'll text you a code to sign in.</p>
+                <h2 className="login-title">Sign in to Retro</h2>
+                <p className="login-sub">We'll text you a sign-in code.</p>
                 <div className="phone-row">
                   <label className="country">
                     <span aria-hidden="true">
@@ -138,12 +137,9 @@ export function Login() {
                 </div>
                 <ErrorLine error={error} />
                 <button className="login-cta" disabled={!validPhone || busy}>
-                  {busy ? <Spinner /> : 'Continue'}
+                  {busy ? <Spinner /> : 'Send code'}
                 </button>
-                <p className="login-fine">
-                  Modern signs you in directly from your browser — your number and session never touch any other
-                  server.
-                </p>
+                <p className="login-fine">Your phone number and sign-in details go directly to Retro.</p>
               </motion.form>
             ) : (
               <motion.div
@@ -166,7 +162,7 @@ export function Login() {
                   <Icon name="chevron-left" size={18} /> {e164}
                 </button>
                 <h2 className="login-title">Enter the code</h2>
-                <p className="login-sub">Sent by SMS to {e164}.</p>
+                <p className="login-sub">We texted a 6-digit code to {e164}.</p>
                 <CodeInput
                   value={code}
                   disabled={busy}

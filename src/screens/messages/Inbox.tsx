@@ -53,7 +53,7 @@ export function Inbox({ activeId, onCompose }: { activeId?: string; onCompose: (
         {!busy && !error && rows.length === 0 && (
           <div className="empty-state msg-inbox-empty">
             <h3>No messages yet</h3>
-            <p>Start a conversation with a friend or a group.</p>
+            <p>Message a friend or a group.</p>
             <button className="pill solid" onClick={onCompose} aria-keyshortcuts="M">
               New message
             </button>

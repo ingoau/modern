@@ -30,8 +30,13 @@
   color: #faf9ed;
   text-wrap: balance;
 }
-.login-tag em {
-  font-style: italic;
+.login-description {
+  margin: 24px 0 0;
+  max-width: 40ch;
+  font-size: clamp(16px, 1.4vw, 20px);
+  line-height: 1.5;
+  text-wrap: balance;
+  color: #faf9ed;
 }
 .login-card {
   background: rgba(255, 255, 255, 0.97);
@@ -209,6 +214,9 @@
   }
   .login-hero {
     text-align: center;
+  }
+  .login-description {
+    margin: 16px auto 0;
   }
   .login-card {
     padding: 28px 20px 22px;

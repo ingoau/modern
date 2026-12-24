@@ -427,7 +427,7 @@ function WeekPage({
         >
           <Icon name="lock" size={20} />
           <span>
-            <b>Post to see</b> — add a photo from your week to unlock your friends' photos.
+            <b>Post a photo from this week</b> to see your friends' photos.
           </span>
           <Icon name="plus" size={20} stroke={2} />
         </motion.button>
@@ -473,7 +473,7 @@ function WeekPage({
                 shortcut={active && e === firstNew ? 'U' : undefined}
                 onOpen={() => openPeople(queue.indexOf(e.uid), e.unseen > 0)}
                 needsKey={!isCurrent}
-                onLocked={() => (isCurrent ? openComposer() : toast('Older weeks need a key from this friend.'))}
+                onLocked={() => (isCurrent ? openComposer() : toast('Ask this friend for a key to see older weeks.'))}
               />
             ))
           )}
@@ -563,7 +563,7 @@ function FriendCard({
             ) : (
               <>
                 <b>Post to see</b>
-                <small>Share a photo from your week to unlock</small>
+                <small>Add a photo from this week</small>
               </>
             )}
           </span>

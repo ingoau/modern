@@ -22,7 +22,7 @@ export function PostcardsSection() {
 
   return (
     <>
-      <Group note="Ordering postcards happens in the mobile app.">
+      <Group note="Order postcards in the Retro app.">
         <InfoRow
           icon="send"
           label={
@@ -32,7 +32,7 @@ export function PostcardsSection() {
               `${n} postcard credit${n === 1 ? '' : 's'} available`
             )
           }
-          sub="Credits are used when you send a postcard"
+          sub="Use credits to send postcards"
         >
           <span className="set-credits display">{credits.loading && !credits.data ? '–' : n}</span>
         </InfoRow>
@@ -86,7 +86,7 @@ function AddressForm({ stored }: { stored: PrivateSettings['address'] }) {
   }
 
   return (
-    <Group title="Mailing address" note="Your postcard mailing address.">
+    <Group title="Mailing address">
       <form
         className="set-fields set-address"
         onSubmit={(e) => {

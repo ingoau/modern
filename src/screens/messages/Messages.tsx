@@ -37,7 +37,7 @@ export function MessagesScreen() {
               <Icon name="chat" size={34} stroke={1.6} />
             </span>
             <h3>Your messages</h3>
-            <p>Pick a conversation, or start a new one with friends.</p>
+            <p>Choose a chat or start a new one.</p>
             <button className="pill solid" onClick={() => setCompose(true)} aria-keyshortcuts="M">
               New message
             </button>

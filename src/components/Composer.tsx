@@ -249,7 +249,7 @@ export function Composer() {
 
   function dismiss() {
     if (busy) return
-    if (drafts.some((d) => d.status !== 'done') && drafts.length && !confirm('Any photos you picked will not be added.')) return
+    if (drafts.some((d) => d.status !== 'done') && drafts.length && !confirm('Discard unposted photos and videos?')) return
     reset()
     close()
   }
@@ -437,15 +437,15 @@ export function Composer() {
           <motion.span className="cmp-drop-icon" animate={over ? { scale: 1.12, rotate: -4 } : { scale: 1, rotate: 0 }}>
             <Icon name="image" size={30} stroke={1.4} />
           </motion.span>
-          <b>{albumId ? 'Drop photos here' : `Photos taken since ${sinceFmt.format(weekStart(week))}`}</b>
+          <b>{albumId ? 'Add photos or videos' : `Photos and videos taken since ${sinceFmt.format(weekStart(week))}`}</b>
           <span className="muted">
-            Drop them here, paste, or <u>choose from your computer</u>
+            Drop files here, paste, or <u>choose files</u>
           </span>
           {!albumId && (
             <span className="cmp-note muted">
               {memories > 0
-                ? `${memories === drafts.length ? 'These were' : `${memories} of these were`} taken before this week and will appear as memories.`
-                : 'Photos from earlier weeks are shared as memories.'}
+                ? `${memories} of ${drafts.length} will appear as memories.`
+                : 'Photos and videos from earlier weeks appear as memories.'}
             </span>
           )}
         </button>

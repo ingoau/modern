@@ -26,12 +26,11 @@ export function KeysSheet({ open, onClose }: { open: boolean; onClose: () => voi
           <Icon name="key" size={30} stroke={1.8} />
         </motion.span>
         <p>
-          Friends can see your most recent 4 weeks. Give someone your <b>key</b> to let them see your entire
-          history.
+          Friends can see your last four weeks. Give a friend a <b>key</b> to share your full history.
         </p>
         <small className="muted">
-          You've given {keysGiven.length} {keysGiven.length === 1 ? 'key' : 'keys'}. Free accounts can give {FREE_KEYS}; Premium
-          (managed in the mobile app) unlocks more.
+          You've given {keysGiven.length} {keysGiven.length === 1 ? 'key' : 'keys'}. Free accounts get {FREE_KEYS} keys.
+          Get more with Premium in the Retro app.
         </small>
       </div>
       {keysReceived.length > 0 && (

@@ -386,7 +386,7 @@ function InviteSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
   return (
     <Sheet open={open} onClose={onClose} title="Invite friends" width={440}>
       <p className="muted" style={{ marginTop: 0 }}>
-        Share your link, or enter a phone number and we'll let them know you want to be friends.
+        Share your link or enter a phone number to send an invite.
       </p>
       <button className="pill block lg" onClick={() => run(() => navigator.clipboard.writeText(link), 'Link copied')}>
         <Icon name="link" size={18} /> Copy my invite link
